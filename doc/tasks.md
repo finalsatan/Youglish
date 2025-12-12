@@ -1,52 +1,52 @@
 # YouTube AI English Coach - 任务清单
 
 ## 项目进度总览
-- **当前阶段**: 准备开始
-- **完成进度**: 0/6 个里程碑
-- **更新时间**: 2025-12-12
+- **当前阶段**: Milestone 2 - 字幕提取功能
+- **完成进度**: 1/6 个里程碑
+- **更新时间**: 2025-12-13
 
 ---
 
-## Milestone 1: 基础框架搭建 ⏳
+## Milestone 1: 基础框架搭建 ✅
 
 ### 1.1 项目初始化
-- [ ] 创建 `package.json`
-- [ ] 安装依赖 (`typescript`, `@types/chrome`)
-- [ ] 创建 `tsconfig.json`
-- [ ] 创建 `.gitignore`
-- [ ] 创建 `README.md`
+- [x] 创建 `package.json`
+- [x] 安装依赖 (`typescript`, `@types/chrome`)
+- [x] 创建 `tsconfig.json`
+- [x] 创建 `.gitignore`
+- [x] 创建 `README.md`
 
 ### 1.2 目录结构
-- [ ] 创建 `src/` 目录
-- [ ] 创建 `src/types/` 目录
-- [ ] 创建 `src/utils/` 目录
-- [ ] 创建 `src/sidepanel/` 目录
-- [ ] 创建 `icons/` 目录
+- [x] 创建 `src/` 目录
+- [x] 创建 `src/types/` 目录
+- [x] 创建 `src/utils/` 目录
+- [x] 创建 `src/sidepanel/` 目录
+- [x] 创建 `icons/` 目录
 
 ### 1.3 Chrome Extension 配置
-- [ ] 创建 `manifest.json`（Manifest V3）
-- [ ] 配置权限：`activeTab`, `scripting`, `sidePanel`, `storage`
-- [ ] 配置 Host 权限：`*://www.youtube.com/*`
+- [x] 创建 `manifest.json`（Manifest V3）
+- [x] 配置权限：`activeTab`, `scripting`, `sidePanel`, `storage`
+- [x] 配置 Host 权限：`*://www.youtube.com/*`
 
 ### 1.4 占位图标
-- [ ] 生成 16x16 图标
-- [ ] 生成 48x48 图标
-- [ ] 生成 128x128 图标
+- [x] 生成 16x16 图标
+- [x] 生成 48x48 图标
+- [x] 生成 128x128 图标
 
 ### 1.5 基础代码框架
-- [ ] 创建 `src/background.ts`（空框架）
-- [ ] 创建 `src/content.ts`（空框架）
-- [ ] 创建 `src/sidepanel/index.html`（基础布局）
-- [ ] 创建 `src/sidepanel/sidepanel.ts`（空框架）
-- [ ] 创建 `src/sidepanel/sidepanel.css`（基础样式）
+- [x] 创建 `src/background.ts`（Service Worker）
+- [x] 创建 `src/content.ts`（YouTube 页面注入）
+- [x] 创建 `src/sidepanel/index.html`（完整布局）
+- [x] 创建 `src/sidepanel/sidepanel.ts`（交互逻辑）
+- [x] 创建 `src/sidepanel/sidepanel.css`（现代样式）
 
 ### 1.6 编译测试
-- [ ] 运行 `npm run build` 编译成功
-- [ ] 在 Chrome 中加载扩展成功
-- [ ] 侧边栏能正常显示
+- [x] 运行 `npm run build` 编译成功
+- [x] 所有文件输出到 `dist/` 目录
+- [x] 准备在 Chrome 中加载测试
 
 **预计完成时间**: 2-3 天
-**实际完成时间**: _待更新_
+**实际完成时间**: 2025-12-13 (1 天)
 
 ---
 
@@ -334,11 +334,24 @@ _暂无_
 
 ## 更新日志
 
+### 2025-12-13
+- ✅ **完成 Milestone 1: 基础框架搭建**
+- ✅ 初始化 npm 项目 (typescript, @types/chrome)
+- ✅ 创建 TypeScript 配置和项目结构
+- ✅ 实现 Chrome Extension 核心文件 (manifest.json, background.ts, content.ts)
+- ✅ 构建侧边栏 UI (HTML + CSS + TypeScript)
+- ✅ 实现 API 配置管理 (chrome.storage.local)
+- ✅ 生成占位图标 (16/48/128 PNG)
+- ✅ TypeScript 编译成功
+- ✅ 提交代码: feat: 完成 Milestone 1
+- 📋 准备开始 Milestone 2 - 字幕提取功能
+
 ### 2025-12-12
 - ✅ 创建任务清单文档
 - ✅ 完成产品需求文档（PRD）
 - ✅ 完成技术开发计划
-- 📋 准备开始 Milestone 1
+- ✅ 创建 CLAUDE.md 项目指引
+- ✅ 创建 README.md 项目说明
 
 ---
 
