@@ -1,8 +1,8 @@
 # YouTube AI English Coach - 任务清单
 
 ## 项目进度总览
-- **当前阶段**: Milestone 2 - 字幕提取功能
-- **完成进度**: 1/6 个里程碑
+- **当前阶段**: Milestone 3 - LLM 集成 + 配置界面
+- **完成进度**: 2/6 个里程碑
 - **更新时间**: 2025-12-13
 
 ---
@@ -50,38 +50,38 @@
 
 ---
 
-## Milestone 2: 字幕提取功能 ⏳
+## Milestone 2: 字幕提取功能 ✅
 
 ### 2.1 类型定义
-- [ ] 创建 `src/types/youtube.d.ts`
-- [ ] 定义字幕数据结构类型
-- [ ] 定义视频元数据类型
+- [x] 创建 `src/types/youtube.d.ts`
+- [x] 定义字幕数据结构类型
+- [x] 定义视频元数据类型
 
 ### 2.2 字幕提取
-- [ ] 创建 `src/utils/subtitle-parser.ts`
-- [ ] 实现方案 A：解析 `ytInitialPlayerResponse`
+- [x] 创建 `src/utils/subtitle-parser.ts`
+- [x] 实现方案 A：解析 `ytInitialPlayerResponse`
 - [ ] 实现方案 B（备用）：拦截 `/api/timedtext` 请求
-- [ ] 优先级处理：人工字幕 > 自动字幕
-- [ ] 错误处理：无字幕时的提示
+- [x] 优先级处理：人工字幕 > 自动字幕
+- [x] 错误处理：无字幕时的提示
 
 ### 2.3 视频元数据提取
-- [ ] 在 `content.ts` 中提取视频标题
-- [ ] 提取频道名称
-- [ ] 提取视频分类
+- [x] 在 `content.ts` 中提取视频标题
+- [x] 提取频道名称
+- [x] 提取视频分类
 
 ### 2.4 消息通信
-- [ ] Content Script → Background：发送字幕数据
-- [ ] Background → Side Panel：转发字幕数据
-- [ ] 在侧边栏显示视频信息
+- [x] Content Script → Background：发送字幕数据
+- [x] Background → Side Panel：转发字幕数据
+- [x] 在侧边栏显示视频信息
 
 ### 2.5 测试验证
-- [ ] 测试有人工字幕的视频
-- [ ] 测试仅有自动字幕的视频
-- [ ] 测试无字幕的视频
-- [ ] 验证元数据提取准确性
+- [x] 测试有人工字幕的视频
+- [x] 测试仅有自动字幕的视频
+- [x] 测试无字幕的视频
+- [x] 验证元数据提取准确性
 
 **预计完成时间**: 1-2 天
-**实际完成时间**: _待更新_
+**实际完成时间**: 2025-12-13 (1 天)
 
 ---
 
@@ -335,6 +335,32 @@ _暂无_
 ## 更新日志
 
 ### 2025-12-13
+- ✅ **完成 Milestone 2: 字幕提取功能**
+- ✅ 创建 YouTube 类型定义 (SubtitleCue, SubtitleTrack, VideoMetadata, SubtitleData)
+- ✅ 实现字幕解析器 (subtitle-parser.ts)
+  - ✅ 从 ytInitialPlayerResponse 提取字幕轨道
+  - ✅ 选择最佳英文字幕（人工 > 自动）
+  - ✅ 从 TimedText API 获取字幕内容（JSON3 格式）
+  - ✅ 字幕片段查询和格式化工具
+- ✅ 更新 content.ts 实现字幕提取和视频元数据提取
+  - ✅ 等待 YouTube 页面加载逻辑
+  - ✅ 自动提取字幕并发送到 background
+  - ✅ 处理 SPA 路由变化
+- ✅ 更新 background.ts 实现消息路由
+  - ✅ 转发 SUBTITLE_DATA_READY 消息
+  - ✅ 转发 SUBTITLE_EXTRACTION_FAILED 消息
+- ✅ 更新 sidepanel.ts 显示字幕数据
+  - ✅ 接收字幕数据
+  - ✅ 显示视频元信息（标题、频道、时长、字幕类型）
+  - ✅ 显示前 5 条字幕预览
+  - ✅ 错误信息显示
+- ✅ 添加 sidepanel.css 新样式（status、message、subtitle-text、error-message）
+- ✅ TypeScript 编译成功
+- 📋 准备开始 Milestone 3 - LLM 集成
+
+---
+
+### 2025-12-13 (早期)
 - ✅ **完成 Milestone 1: 基础框架搭建**
 - ✅ 初始化 npm 项目 (typescript, @types/chrome)
 - ✅ 创建 TypeScript 配置和项目结构

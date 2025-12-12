@@ -322,3 +322,98 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #999;
 }
+
+/* Video Info Section - Enhanced */
+.video-meta {
+  padding: 4px 0;
+}
+
+.video-meta p {
+  margin-bottom: 8px;
+}
+
+.status {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status.success {
+  background-color: #e6f4ea;
+  color: #1e8e3e;
+}
+
+.status.error {
+  background-color: #fce8e6;
+  color: #c5221f;
+}
+
+/* Message Styling */
+.message {
+  padding: 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  line-height: 1.6;
+}
+
+.ai-message {
+  background-color: #f8f9fa;
+  border-left: 3px solid #4285F4;
+}
+
+.ai-message ul {
+  margin: 12px 0;
+  padding-left: 20px;
+}
+
+.ai-message li {
+  margin-bottom: 6px;
+}
+
+.subtitle-preview {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #555;
+}
+
+.subtitle-text {
+  background-color: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 13px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.subtitle-line {
+  padding: 4px 0;
+  color: #555;
+}
+
+.subtitle-line:not(:last-child) {
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 4px;
+  padding-bottom: 8px;
+}
+
+/* Error Message */
+.error-message {
+  padding: 16px;
+  background-color: #fce8e6;
+  border-left: 3px solid #c5221f;
+  border-radius: 6px;
+}
+
+.error-message p {
+  margin-bottom: 8px;
+}
+
+.error-message .hint {
+  font-size: 13px;
+  color: #666;
+  font-style: italic;
+}

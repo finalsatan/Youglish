@@ -1,4 +1,13 @@
-// Background Service Worker for YouTube AI English Coach
+/**
+ * Background Service Worker for YouTube AI English Coach
+ * 负责：
+ * 1. 管理扩展图标点击事件
+ * 2. 路由 Content Script 和 Side Panel 之间的消息
+ * 3. 处理扩展安装/更新事件
+ *
+ * 注意：MV3 Service Worker 可能随时被终止，不应存储长期状态
+ */
+
 console.log('YouTube AI English Coach: Background service worker loaded');
 
 // Listen for extension icon clicks
@@ -13,11 +22,29 @@ chrome.action.onClicked.addListener((tab) => {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log('Background received message:', message.type);
 
-  // Route messages between content script and side panel
-  if (message.type === 'SUBTITLE_DATA') {
-    // Forward subtitle data from content script to side panel
-    // Side panel will handle this through chrome.runtime.sendMessage
+  // 处理从 Content Script 来的消息
+  if (message.type === 'SUBTITLE_DATA_READY') {
+    // 字幕数据提取成功，转发到所有侧边栏
+    console.log('Subtitle data ready, forwarding to side panels');
+    // 注意：由于 Side Panel 会监听 chrome.runtime.onMessage，消息会自动到达
     sendResponse({ success: true });
+  }
+
+  if (message.type === 'SUBTITLE_EXTRACTION_FAILED') {
+    // 字幕提取失败
+    console.warn('Subtitle extraction failed:', message.error);
+    sendResponse({ success: true });
+  }
+
+  // 处理从 Side Panel 来的消息（如跳转时间戳）
+  if (message.type === 'SEEK_TO_TIMESTAMP') {
+    // 需要转发到当前 tab 的 content script
+    if (sender.tab?.id) {
+      chrome.tabs.sendMessage(sender.tab.id, message, (response) => {
+        sendResponse(response);
+      });
+      return true; // 异步响应
+    }
   }
 
   return true; // Keep message channel open for async response

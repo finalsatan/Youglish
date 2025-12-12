@@ -85,15 +85,31 @@ See [doc/tasks.md](doc/tasks.md) for detailed task checklist.
 - Chrome Extension configuration
 - Basic UI and message passing
 
-### Milestone 2: Subtitle Extraction (In Progress)
-- Extract subtitles from YouTube
-- Video metadata extraction
-- Display video info in side panel
+### Milestone 2: Subtitle Extraction ✅
+- YouTube subtitle extraction from `ytInitialPlayerResponse`
+- Video metadata extraction (title, channel, duration)
+- Message communication (Content → Background → Side Panel)
+- Display video info and subtitle preview in side panel
 
-### Milestone 3: LLM Integration (Planned)
+### Milestone 3: LLM Integration (In Progress)
 - LLM client implementation
 - Prompt template library
 - Basic chat functionality
+
+## Testing
+
+### Quick Test (Milestone 2)
+
+1. Build and load the extension:
+   ```bash
+   npm run build
+   ```
+2. Open `chrome://extensions/`, enable Developer mode, load unpacked from project root
+3. Go to any YouTube video with English subtitles
+4. Click extension icon to open side panel
+5. Check that video info and subtitles appear
+
+For detailed testing guide, see [doc/milestone2-testing.md](doc/milestone2-testing.md).
 
 ## Documentation
 

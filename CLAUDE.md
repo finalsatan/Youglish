@@ -12,6 +12,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Language**: TypeScript (no frameworks)
 - **Build**: `tsc` compiler only (no webpack/vite)
+  - Target: ES2020, Module: ES2020
+  - Strict mode enabled
+  - Output: `src/**/*.ts` → `dist/**/*.js`
 - **Extension**: Chrome Manifest V3
 - **LLM**: OpenAI-compatible API format
 - **Storage**: `chrome.storage.local` for API config only
@@ -53,10 +56,16 @@ Content Script ←→ Background (Service Worker) ←→ Side Panel
 ### Subtitle Extraction Strategy
 
 **Primary method**: Parse `ytInitialPlayerResponse.captions` object (more stable)
-**Fallback method**: Intercept `/api/timedtext` network requests
+**Fallback method**: Intercept `/api/timedtext` network requests (not yet implemented)
 **Priority**: Manual captions > Auto-generated captions
 
-Output format: `{ text: string, start: number, duration: number }[]`
+**Implementation notes**:
+- YouTube's `ytInitialPlayerResponse` object loads asynchronously; use `waitForYouTubeReady()` with 500ms polling
+- TimedText API returns JSON3 format: `{ events: [{ tStartMs, dDurationMs, segs: [{ utf8 }] }] }`
+- Always normalize timestamps to seconds (API returns milliseconds)
+- Handle YouTube SPA routing with `MutationObserver` on document to detect URL changes
+
+Output format: `SubtitleCue[] = { text: string, start: number, duration: number }[]`
 
 ### LLM Integration
 
@@ -88,13 +97,13 @@ All AI responses must return JSON format for parsing.
 
 ### Critical Files
 
-- `manifest.json`: Manifest V3 config (root directory for Chrome loading)
-- `src/utils/subtitle-parser.ts`: Subtitle extraction logic
-- `src/utils/llm-client.ts`: OpenAI-compatible API client
-- `src/utils/config-manager.ts`: Chrome storage wrapper for API config
-- `src/utils/prompt-templates.ts`: All prompt templates
-- `src/types/youtube.d.ts`: YouTube API types
-- `src/types/llm.d.ts`: LLM request/response types
+- `manifest.json`: Manifest V3 config (root directory for Chrome loading, not in src/)
+- `src/types/youtube.d.ts`: YouTube API types (`SubtitleCue`, `SubtitleTrack`, `VideoMetadata`, `SubtitleData`)
+- `src/utils/subtitle-parser.ts`: Subtitle extraction logic (primary implementation complete)
+- `src/utils/llm-client.ts`: OpenAI-compatible API client (planned for Milestone 3)
+- `src/utils/config-manager.ts`: Chrome storage wrapper for API config (planned for Milestone 3)
+- `src/utils/prompt-templates.ts`: All prompt templates (planned for Milestone 3)
+- `src/types/llm.d.ts`: LLM request/response types (planned for Milestone 3)
 
 ## MVP Features (P0)
 
@@ -106,10 +115,11 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 
 ## Key Constraints
 
-- **No build tools**: Direct `tsc` compilation only, HTML/CSS not processed
-- **No persistent state**: Only API config is saved, no learning history or vocab lists (for MVP)
-- **Segment-based processing**: Process 3-5 min chunks, not full videos (token cost)
+- **No build tools**: Direct `tsc` compilation only, HTML/CSS not processed (no webpack/vite/rollup)
+- **No persistent state**: Only API config saved in `chrome.storage.local`, no learning history or vocab lists (for MVP)
+- **Segment-based processing**: Process 3-5 min chunks around current video position, not full videos (token cost control)
 - **Chrome MV3 limits**: Background script cannot maintain long-running state, all state lives in side panel
+- **No external dependencies**: Only `typescript` and `@types/chrome` in package.json; no runtime libraries
 
 ## Known Technical Challenges
 
@@ -121,10 +131,51 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 
 4. **JSON parsing robustness**: LLM may return invalid JSON. Always wrap `JSON.parse()` in try-catch and provide fallback UI (show raw text + error message).
 
+## Debugging Chrome Extension
+
+**Three separate console contexts**:
+1. **YouTube page console** (F12 on youtube.com/watch): See Content Script logs
+2. **Side Panel console** (Right-click side panel > Inspect): See Side Panel logs
+3. **Background console** (chrome://extensions/ > Service Worker > Inspect): See Background logs
+
+**Common checks**:
+- Verify `ytInitialPlayerResponse` exists: Type in YouTube console: `window.ytInitialPlayerResponse`
+- Check message flow: Search for "received message:" in all three consoles
+- Test subtitle API: `fetch(baseUrl + '&fmt=json3').then(r => r.json()).then(console.log)`
+
+**Reload workflow**: After code changes, run `npm run build`, then click refresh icon in chrome://extensions/, then reload YouTube page.
+
+## Current Implementation Status
+
+**Completed Milestones** (2/6):
+- ✅ **Milestone 1**: Basic framework, manifest V3, side panel UI
+- ✅ **Milestone 2**: Subtitle extraction, video metadata, message communication
+
+**In Progress**:
+- ⏳ **Milestone 3**: LLM integration (config manager, API client, prompt templates)
+
+**Key Implementation Details**:
+
+### Subtitle Extraction (`src/utils/subtitle-parser.ts`)
+- `extractYTInitialPlayerResponse()`: Waits for YouTube's async data loading (10s timeout)
+- `selectBestEnglishTrack()`: Manual captions prioritized over auto-generated
+- `fetchSubtitleCues()`: Uses TimedText API with `fmt=json3` parameter
+- `getSubtitleSegment()`: Time-based filtering for LLM context windows
+
+### Message Flow Implementation
+1. **Content → Background**: `SUBTITLE_DATA_READY` / `SUBTITLE_EXTRACTION_FAILED`
+2. **Background → Side Panel**: Auto-forwarded via `chrome.runtime.onMessage`
+3. **Side Panel → Content**: `SEEK_TO_TIMESTAMP` for video jump (Milestone 4)
+
+### State Management
+- **Content Script**: Stateless, re-extracts on YouTube SPA navigation
+- **Background**: Stateless relay only (MV3 constraint)
+- **Side Panel**: Stores `currentSubtitleData: SubtitleData | null` as persistent state
+
 ## Development Workflow
 
-See `doc/tasks.md` for detailed task checklist across 6 milestones. Current status tracked there.
+**Testing**: See `doc/milestone2-testing.md` for comprehensive test scenarios (manual captions, auto captions, no captions, SPA routing).
 
-See `doc/development-plan.md` for complete technical specifications and implementation details.
+**Task Tracking**: See `doc/tasks.md` for detailed checklist across 6 milestones. Current status: Milestone 3 in progress (2/6 complete).
 
-See `doc/youglish.md` (PRD) for full product requirements and prompt templates.
+**Specifications**: See `doc/development-plan.md` for technical specs and `doc/youglish.md` (PRD) for product requirements and prompt templates.
