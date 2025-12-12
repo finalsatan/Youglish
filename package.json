@@ -1,0 +1,17 @@
+{
+  "name": "youglish",
+  "version": "0.1.0",
+  "description": "YouTube AI English Coach - Transform YouTube videos into interactive English lessons",
+  "main": "dist/background.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "keywords": ["chrome-extension", "youtube", "english-learning", "ai"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/chrome": "^0.1.32",
+    "typescript": "^5.9.3"
+  }
+}
