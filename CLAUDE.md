@@ -184,9 +184,17 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 - `getSubtitleSegment()`: Time-based filtering for LLM context windows
 
 ### Message Flow Implementation
-1. **Content → Background**: `SUBTITLE_DATA_READY` / `SUBTITLE_EXTRACTION_FAILED`
+1. **Content → Background**: `VIDEO_CHANGED` (immediate) / `SUBTITLE_DATA_READY` / `SUBTITLE_EXTRACTION_FAILED`
 2. **Background → Side Panel**: Auto-forwarded via `chrome.runtime.onMessage`
 3. **Side Panel → Content**: `SEEK_TO_TIMESTAMP` for video jump (Milestone 4)
+
+### Video Switch Transition
+When user switches videos, the extension provides smooth transition with loading state:
+1. Content Script detects URL change via `MutationObserver`
+2. Immediately sends `VIDEO_CHANGED` message (before subtitle extraction)
+3. Side Panel shows loading spinner with "Extracting subtitles..." message
+4. Old content fades out (0.2s), new content fades in (0.3s)
+5. CSS classes: `.fade-out`, `.fade-in`, `.loading-message`, `.spinner`
 
 ### State Management
 - **Content Script**: Stateless, re-extracts on YouTube SPA navigation

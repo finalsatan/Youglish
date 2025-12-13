@@ -95,6 +95,13 @@ function showNotification(message: string) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   console.log('Side panel received message:', message.type);
 
+  if (message.type === 'VIDEO_CHANGED') {
+    // 视频正在切换，显示加载状态
+    currentSubtitleData = null;
+    showLoadingState(message.videoId);
+    sendResponse({ success: true });
+  }
+
   if (message.type === 'SUBTITLE_DATA_READY') {
     // 接收到字幕数据
     currentSubtitleData = message.data;
@@ -114,6 +121,38 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 /**
+ * 显示加载状态（视频切换时）
+ */
+function showLoadingState(videoId: string | null) {
+  // 更新视频信息区域显示加载状态
+  if (videoInfoContent) {
+    videoInfoContent.innerHTML = `
+      <div class="video-meta">
+        <p class="status loading">Loading new video...</p>
+        ${videoId ? `<p class="video-id">Video ID: ${videoId}</p>` : ''}
+      </div>
+    `;
+  }
+
+  // 淡出旧内容，显示加载动画
+  if (contentArea) {
+    contentArea.classList.add('fade-out');
+    setTimeout(() => {
+      contentArea.innerHTML = `
+        <div class="loading-message">
+          <div class="spinner"></div>
+          <p>Extracting subtitles...</p>
+        </div>
+      `;
+      contentArea.classList.remove('fade-out');
+      contentArea.classList.add('fade-in');
+      // 动画结束后移除 fade-in 类
+      setTimeout(() => contentArea.classList.remove('fade-in'), 300);
+    }, 200);
+  }
+}
+
+/**
  * 显示字幕数据（视频信息 + 字幕预览）
  */
 function displaySubtitleData(data: SubtitleData) {
@@ -130,28 +169,35 @@ function displaySubtitleData(data: SubtitleData) {
         <p><strong>Channel:</strong> ${escapeHtml(data.metadata.channelName)}</p>
         <p><strong>Duration:</strong> ${duration}</p>
         <p><strong>Subtitles:</strong> ${trackType} (${data.track.languageCode})</p>
-        <p class="status success">✓ Subtitles loaded (${data.cues.length} segments)</p>
+        <p class="status success">Subtitles loaded (${data.cues.length} segments)</p>
       </div>
     `;
   }
 
-  // 在内容区显示欢迎消息
+  // 在内容区显示欢迎消息（带淡入效果）
   if (contentArea) {
-    contentArea.innerHTML = `
-      <div class="message ai-message">
-        <p>Hi! I've loaded the subtitles for "<strong>${escapeHtml(data.metadata.title)}</strong>".</p>
-        <p>I found ${data.cues.length} subtitle segments. Here's what you can do:</p>
-        <ul>
-          <li>Click <strong>"Generate Quiz"</strong> to test your comprehension</li>
-          <li>Ask me questions about the video content</li>
-          <li>Request vocabulary extraction (coming soon)</li>
-        </ul>
-        <p class="subtitle-preview">First few lines:</p>
-        <div class="subtitle-text">
-          ${formatSubtitlePreview(data.cues.slice(0, 5))}
+    contentArea.classList.add('fade-out');
+    setTimeout(() => {
+      contentArea.innerHTML = `
+        <div class="message ai-message">
+          <p>Hi! I've loaded the subtitles for "<strong>${escapeHtml(data.metadata.title)}</strong>".</p>
+          <p>I found ${data.cues.length} subtitle segments. Here's what you can do:</p>
+          <ul>
+            <li>Click <strong>"Generate Quiz"</strong> to test your comprehension</li>
+            <li>Ask me questions about the video content</li>
+            <li>Request vocabulary extraction (coming soon)</li>
+          </ul>
+          <p class="subtitle-preview">First few lines:</p>
+          <div class="subtitle-text">
+            ${formatSubtitlePreview(data.cues.slice(0, 5))}
+          </div>
         </div>
-      </div>
-    `;
+      `;
+      contentArea.classList.remove('fade-out');
+      contentArea.classList.add('fade-in');
+      // 动画结束后移除 fade-in 类
+      setTimeout(() => contentArea.classList.remove('fade-in'), 300);
+    }, 200);
   }
 
   console.log('Subtitle data displayed:', {

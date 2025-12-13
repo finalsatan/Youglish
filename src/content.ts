@@ -107,6 +107,11 @@ new MutationObserver(() => {
     lastUrl = url;
     if (isVideoPage()) {
       console.log('Navigated to new video');
+      // 立即通知 Side Panel 视频正在切换，显示加载状态
+      chrome.runtime.sendMessage({
+        type: 'VIDEO_CHANGED',
+        videoId: getVideoId()
+      });
       // 重新初始化
       initializeVideoPage();
     }
