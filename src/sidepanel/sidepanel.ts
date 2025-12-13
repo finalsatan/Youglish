@@ -808,6 +808,11 @@ function showAnswerFeedback(questionId: number, evaluation: AnswerEvaluation) {
   if (evaluation.is_correct || evaluation.correct_answer) {
     answerSection?.classList.add('hidden');
   }
+
+  // 检查是否所有问题都已完成，显示"再来 3 个问题"按钮
+  if (checkAllQuestionsCompleted()) {
+    showMoreQuestionsButton();
+  }
 }
 
 function showAnswerError(questionId: number, message: string) {
@@ -821,6 +826,43 @@ function showAnswerError(questionId: number, message: string) {
     </div>
   `;
   feedbackSection.classList.remove('hidden');
+}
+
+// ============ Quiz 完成检测 ============
+
+/**
+ * 检查所有问题是否已完成（答案正确或已显示正确答案）
+ */
+function checkAllQuestionsCompleted(): boolean {
+  if (quizQuestions.length === 0) return false;
+
+  for (const question of quizQuestions) {
+    const answer = quizAnswers.get(question.id);
+    if (!answer?.evaluation) return false;
+    // 问题完成条件：答对了 或者 已经显示了正确答案
+    if (!answer.evaluation.is_correct && !answer.evaluation.correct_answer) return false;
+  }
+  return true;
+}
+
+/**
+ * 显示"再来 3 个问题"按钮
+ */
+function showMoreQuestionsButton() {
+  const quizContainer = document.querySelector('.quiz-container');
+  if (!quizContainer || document.getElementById('moreQuestionsBtn')) return;
+
+  const buttonSection = document.createElement('div');
+  buttonSection.className = 'quiz-complete-section';
+  buttonSection.innerHTML = `
+    <p class="quiz-complete-message">Great job! You've completed all questions.</p>
+    <button id="moreQuestionsBtn" class="btn btn-primary">
+      Next 3 Questions
+    </button>
+  `;
+  quizContainer.appendChild(buttonSection);
+
+  document.getElementById('moreQuestionsBtn')?.addEventListener('click', handleGenerateQuiz);
 }
 
 extractVocabBtn?.addEventListener('click', () => {

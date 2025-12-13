@@ -1059,3 +1059,24 @@ body {
   background-color: var(--bg-primary);
   text-decoration: none;
 }
+
+/* Quiz Complete Section */
+.quiz-complete-section {
+  margin-top: 20px;
+  padding: 16px;
+  background-color: var(--success-bg);
+  border-radius: var(--border-radius);
+  text-align: center;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.quiz-complete-message {
+  font-size: 14px;
+  color: var(--success-color);
+  margin: 0 0 12px 0;
+  font-weight: 500;
+}
+
+.quiz-complete-section .btn {
+  min-width: 160px;
+}
