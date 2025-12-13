@@ -11,10 +11,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Tech Stack
 
 - **Language**: TypeScript (no frameworks)
-- **Build**: `tsc` compiler only (no webpack/vite)
-  - Target: ES2020, Module: ES2020
-  - Strict mode enabled
-  - Output: `src/**/*.ts` → `dist/**/*.js`
+- **Build System**:
+  - **Vite**: Modern build tool with HMR support
+  - **CRXJS**: Vite plugin for Chrome extensions (auto-handles module bundling)
+  - **TypeScript**: Type checking and compilation
+  - **Philosophy**: Modern tooling for best developer experience
 - **Extension**: Chrome Manifest V3
 - **LLM**: OpenAI-compatible API format
 - **Storage**: `chrome.storage.local` for API config only
@@ -25,17 +26,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Install dependencies
 npm install
 
-# Build (compile TypeScript to dist/)
-npm run build
+# Development mode (with Hot Module Reload)
+npm run dev
+# → Vite starts dev server
+# → Extension auto-reloads on code changes
+# → Open chrome://extensions/ and load the 'dist/' directory
 
-# Watch mode (auto-compile on change)
-npm run watch
+# Build for production
+npm run build
+# → Optimized build in dist/
+
+# Preview production build
+npm run preview
+
+# Type check only
+npm run type-check
 
 # Load extension in Chrome
 # 1. Open chrome://extensions/
 # 2. Enable "Developer mode"
-# 3. Click "Load unpacked" and select project root directory
-# 4. After code changes, click refresh button in chrome://extensions/
+# 3. Click "Load unpacked" and select 'dist/' directory (not root!)
+# 4. In dev mode, extension auto-reloads on save
 ```
 
 ## Architecture
@@ -115,11 +126,11 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 
 ## Key Constraints
 
-- **No build tools**: Direct `tsc` compilation only, HTML/CSS not processed (no webpack/vite/rollup)
+- **Modern build tooling**: Vite + CRXJS for optimal developer experience with HMR
 - **No persistent state**: Only API config saved in `chrome.storage.local`, no learning history or vocab lists (for MVP)
 - **Segment-based processing**: Process 3-5 min chunks around current video position, not full videos (token cost control)
 - **Chrome MV3 limits**: Background script cannot maintain long-running state, all state lives in side panel
-- **No external dependencies**: Only `typescript` and `@types/chrome` in package.json; no runtime libraries
+- **Minimal runtime dependencies**: Only build-time dependencies (Vite, CRXJS); no runtime libraries in bundled code
 
 ## Known Technical Challenges
 
@@ -143,7 +154,7 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 - Check message flow: Search for "received message:" in all three consoles
 - Test subtitle API: `fetch(baseUrl + '&fmt=json3').then(r => r.json()).then(console.log)`
 
-**Reload workflow**: After code changes, run `npm run build`, then click refresh icon in chrome://extensions/, then reload YouTube page.
+**Reload workflow**: After code changes in dev mode, Vite's HMR will auto-reload the extension. For production builds, run `npm run build`, then click refresh icon in chrome://extensions/, then reload YouTube page.
 
 ## Current Implementation Status
 

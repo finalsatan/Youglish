@@ -4,14 +4,23 @@
   "description": "YouTube AI English Coach - Transform YouTube videos into interactive English lessons",
   "main": "dist/background.js",
   "scripts": {
-    "build": "tsc",
-    "watch": "tsc --watch"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "type-check": "tsc --noEmit"
   },
-  "keywords": ["chrome-extension", "youtube", "english-learning", "ai"],
+  "keywords": [
+    "chrome-extension",
+    "youtube",
+    "english-learning",
+    "ai"
+  ],
   "author": "",
   "license": "MIT",
   "devDependencies": {
+    "@crxjs/vite-plugin": "^2.3.0",
     "@types/chrome": "^0.1.32",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^7.2.7"
   }
 }

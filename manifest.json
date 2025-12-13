@@ -14,13 +14,12 @@
     "*://youtube.com/*"
   ],
   "background": {
-    "service_worker": "dist/background.js",
-    "type": "module"
+    "service_worker": "src/background.ts"
   },
   "content_scripts": [
     {
       "matches": ["*://www.youtube.com/*", "*://youtube.com/*"],
-      "js": ["dist/content.js"],
+      "js": ["src/content.ts"],
       "run_at": "document_idle"
     }
   ],
