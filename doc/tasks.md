@@ -146,7 +146,7 @@
 - [x] 创建配置面板 UI（模态框）
 - [x] 添加 Base URL 输入框（带提示）
 - [x] 添加 API Key 输入框（带显示/隐藏切换）
-- [x] 添加 Model 选择下拉框（支持 OpenAI 和 Claude 模型）
+- [x] 添加 Model 输入框（用户自定义模型名称）
 - [x] 实现保存/取消按钮逻辑
 - [x] 添加 "Test Connection" 按钮
 

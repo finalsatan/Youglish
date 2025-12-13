@@ -56,7 +56,7 @@ const testResult = document.getElementById('testResult') as HTMLDivElement;
 // 表单元素
 const baseUrlInput = document.getElementById('baseUrlInput') as HTMLInputElement;
 const apiKeyInput = document.getElementById('apiKeyInput') as HTMLInputElement;
-const modelSelect = document.getElementById('modelSelect') as HTMLSelectElement;
+const modelInput = document.getElementById('modelInput') as HTMLInputElement;
 
 // 视频信息
 const videoInfoSection = document.getElementById('videoInfoSection') as HTMLElement;
@@ -133,7 +133,7 @@ saveConfigBtn?.addEventListener('click', async () => {
   const config: LLMConfig = {
     baseURL: baseUrlInput?.value || DEFAULT_LLM_CONFIG.baseURL,
     apiKey: apiKeyInput?.value || '',
-    model: modelSelect?.value || DEFAULT_LLM_CONFIG.model
+    model: modelInput?.value || DEFAULT_LLM_CONFIG.model
   };
 
   await saveConfig(config);
@@ -156,7 +156,7 @@ testConnectionBtn?.addEventListener('click', async () => {
   const config: LLMConfig = {
     baseURL: baseUrlInput?.value || DEFAULT_LLM_CONFIG.baseURL,
     apiKey: apiKeyInput?.value || '',
-    model: modelSelect?.value || DEFAULT_LLM_CONFIG.model
+    model: modelInput?.value || DEFAULT_LLM_CONFIG.model
   };
 
   if (!config.apiKey) {
@@ -200,7 +200,7 @@ async function loadConfigToForm() {
   const config = await getConfig();
   if (baseUrlInput) baseUrlInput.value = config.baseURL;
   if (apiKeyInput) apiKeyInput.value = config.apiKey;
-  if (modelSelect) modelSelect.value = config.model;
+  if (modelInput) modelInput.value = config.model;
 }
 
 // ============ 消息监听 ============

@@ -9,7 +9,9 @@
       "Bash(node:*)",
       "Bash(npm run build:*)",
       "Bash(dir:*)",
-      "Bash(timeout 5 sleep:*)"
+      "Bash(timeout 5 sleep:*)",
+      "Bash(npm run type-check:*)",
+      "Bash(git checkout:*)"
     ]
   }
 }
