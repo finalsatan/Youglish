@@ -165,3 +165,26 @@ export interface UIMessage {
   timestamp: number;
   isLoading?: boolean;
 }
+
+/**
+ * Quiz 问题的用户答案状态
+ */
+export interface QuestionAnswer {
+  questionId: number;
+  userAnswer: string;
+  attemptCount: number;
+  evaluation?: AnswerEvaluation;
+  isSubmitting?: boolean;
+}
+
+/**
+ * Quiz 状态
+ */
+export interface QuizState {
+  questions: ComprehensionQuestion[];
+  answers: Map<number, QuestionAnswer>;
+  isGenerating: boolean;
+  transcriptSegment: string;
+  segmentStartTime: number;
+  segmentEndTime: number;
+}

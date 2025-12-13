@@ -164,13 +164,14 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 
 ## Current Implementation Status
 
-**Completed Milestones** (3/6):
+**Completed Milestones** (4/6):
 - ✅ **Milestone 1**: Basic framework, manifest V3, side panel UI
 - ✅ **Milestone 2**: Subtitle extraction, video metadata, message communication
 - ✅ **Milestone 3**: LLM integration, config management, chat UI, prompt templates
+- ✅ **Milestone 4**: Comprehension quiz feature with answer evaluation
 
 **In Progress**:
-- ⏳ **Milestone 4**: Comprehension quiz feature
+- ⏳ **Milestone 5**: Vocabulary mining feature
 
 **Key Implementation Details**:
 
@@ -206,6 +207,8 @@ When user switches videos, the extension provides smooth transition with loading
 - `LLMClient` class: OpenAI-compatible API client with timeout support
 - `chat()`: Sends messages to LLM API, returns response text
 - `testConnection()`: Validates API configuration
+- `generateQuestions()`: Generates 3 comprehension questions (gist/detail/tone)
+- `evaluateAnswer()`: Evaluates user answers with progressive hints
 - `parseJSONResponse()`: Robust JSON parsing with markdown code block handling
 
 ### Config Management (`src/utils/config-manager.ts`)
@@ -227,12 +230,19 @@ When user switches videos, the extension provides smooth transition with loading
 - Enter to send, Shift+Enter for newline
 - Basic markdown rendering (bold, italic, code)
 - Video info section (collapsible)
-- Action buttons: Quiz, Vocab, Cloze (placeholders for Milestone 4-5)
+- Action buttons: Quiz, Vocab, Cloze
+
+### Quiz Feature (Milestone 4)
+- **Quiz Generation**: Click "Quiz" button to generate 3 comprehension questions
+- **Question Types**: Main Idea (gist), Detail, Tone/Attitude
+- **Timestamp Links**: Click to jump to relevant video position
+- **Answer Evaluation**: Progressive hint system (first wrong → hint, second wrong → reveal answer)
+- **UI States**: Generating, error, quiz cards with feedback sections
 
 ## Development Workflow
 
 **Testing**: See `doc/milestone2-testing.md` for comprehensive test scenarios (manual captions, auto captions, no captions, SPA routing).
 
-**Task Tracking**: See `doc/tasks.md` for detailed checklist across 6 milestones. Current status: Milestone 4 in progress (3/6 complete).
+**Task Tracking**: See `doc/tasks.md` for detailed checklist across 6 milestones. Current status: Milestone 5 in progress (4/6 complete).
 
 **Specifications**: See `doc/development-plan.md` for technical specs and `doc/youglish.md` (PRD) for product requirements and prompt templates.

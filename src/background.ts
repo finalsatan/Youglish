@@ -38,13 +38,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // 处理从 Side Panel 来的消息（如跳转时间戳）
   if (message.type === 'SEEK_TO_TIMESTAMP') {
-    // 需要转发到当前 tab 的 content script
-    if (sender.tab?.id) {
-      chrome.tabs.sendMessage(sender.tab.id, message, (response) => {
-        sendResponse(response);
-      });
-      return true; // 异步响应
-    }
+    // Side Panel 发送的消息没有 sender.tab，需要获取当前活动 tab
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const activeTab = tabs[0];
+      if (activeTab?.id) {
+        chrome.tabs.sendMessage(activeTab.id, message, (response) => {
+          sendResponse(response || { success: false, error: 'No response from content script' });
+        });
+      } else {
+        sendResponse({ success: false, error: 'No active tab found' });
+      }
+    });
+    return true; // 异步响应
   }
 
   return true; // Keep message channel open for async response

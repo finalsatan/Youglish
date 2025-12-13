@@ -9,7 +9,7 @@
  */
 
 import type { SubtitleData, SubtitleCue } from '../types/youtube';
-import type { LLMConfig, ChatMessage, UIMessage } from '../types/llm';
+import type { LLMConfig, ChatMessage, UIMessage, ComprehensionQuestion, QuestionAnswer, AnswerEvaluation } from '../types/llm';
 import { DEFAULT_LLM_CONFIG } from '../types/llm';
 import { LLMClient, createLLMClient } from '../utils/llm-client';
 import { saveConfig, getConfig, isConfigured } from '../utils/config-manager';
@@ -19,6 +19,7 @@ import {
   formatTranscriptForPrompt,
   NO_TRANSCRIPT_PROMPT
 } from '../utils/prompt-templates';
+import { getSubtitleSegment } from '../utils/subtitle-parser';
 
 console.log('YouTube AI English Coach: Side panel loaded');
 
@@ -38,6 +39,23 @@ let uiMessages: UIMessage[] = [];
 
 /** 是否正在等待 AI 回复 */
 let isWaitingForResponse = false;
+
+// ============ Quiz 状态 ============
+
+/** 当前 Quiz 的问题列表 */
+let quizQuestions: ComprehensionQuestion[] = [];
+
+/** 用户答案状态 (questionId -> QuestionAnswer) */
+let quizAnswers: Map<number, QuestionAnswer> = new Map();
+
+/** 是否正在生成 Quiz */
+let isGeneratingQuiz = false;
+
+/** Quiz 使用的字幕片段 */
+let quizTranscriptSegment: SubtitleCue[] = [];
+
+/** 当前显示模式：'chat' 或 'quiz' */
+let currentMode: 'chat' | 'quiz' = 'chat';
 
 // ============ DOM 元素引用 ============
 
@@ -231,6 +249,13 @@ function handleVideoChanged(videoId: string | null) {
   currentSubtitleData = null;
   chatHistory = [];
   uiMessages = [];
+
+  // 重置 Quiz 状态
+  quizQuestions = [];
+  quizAnswers = new Map();
+  isGeneratingQuiz = false;
+  quizTranscriptSegment = [];
+  currentMode = 'chat';
 
   // 显示加载状态
   if (videoInfoContent) {
@@ -475,19 +500,328 @@ async function sendToLLM(userMessage: string) {
   }
 }
 
-// ============ 功能按钮 ============
+// ============ Quiz 功能 ============
 
-generateQuizBtn?.addEventListener('click', () => {
+generateQuizBtn?.addEventListener('click', handleGenerateQuiz);
+
+async function handleGenerateQuiz() {
   if (!llmClient) {
-    addSystemMessage('Please configure your API settings first.');
+    addSystemMessage('Please configure your API settings first (click the gear icon).');
     return;
   }
   if (!currentSubtitleData) {
-    addSystemMessage('Please navigate to a YouTube video first.');
+    addSystemMessage('Please navigate to a YouTube video with subtitles first.');
     return;
   }
-  showNotification('Quiz generation coming in Milestone 4!');
-});
+  if (isGeneratingQuiz) {
+    return;
+  }
+
+  // 切换到 Quiz 模式
+  currentMode = 'quiz';
+  isGeneratingQuiz = true;
+  quizQuestions = [];
+  quizAnswers = new Map();
+
+  // 显示生成中状态
+  showQuizGenerating();
+
+  try {
+    // 获取字幕片段（取前 3 分钟或前 50 条字幕）
+    const cues = currentSubtitleData.cues;
+    const segmentDuration = 180; // 3 分钟
+    quizTranscriptSegment = getSubtitleSegment(cues, 0, segmentDuration);
+
+    if (quizTranscriptSegment.length === 0) {
+      quizTranscriptSegment = cues.slice(0, 50);
+    }
+
+    // 调用 LLM 生成问题
+    const questions = await llmClient.generateQuestions(
+      currentSubtitleData.metadata.title,
+      currentSubtitleData.metadata.channelName,
+      quizTranscriptSegment
+    );
+
+    quizQuestions = questions;
+
+    // 初始化答案状态
+    questions.forEach(q => {
+      quizAnswers.set(q.id, {
+        questionId: q.id,
+        userAnswer: '',
+        attemptCount: 0
+      });
+    });
+
+    // 显示 Quiz UI
+    renderQuizUI();
+  } catch (error) {
+    console.error('Failed to generate quiz:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to generate quiz';
+    showQuizError(errorMessage);
+  } finally {
+    isGeneratingQuiz = false;
+  }
+}
+
+function showQuizGenerating() {
+  if (!chatMessages) return;
+
+  chatMessages.innerHTML = `
+    <div class="quiz-container">
+      <div class="quiz-header">
+        <h3>Comprehension Quiz</h3>
+        <button class="btn-back" id="backToChatBtn">← Back to Chat</button>
+      </div>
+      <div class="loading-message">
+        <div class="spinner"></div>
+        <p>Generating quiz questions...</p>
+        <p style="font-size: 12px; color: #999; margin-top: 8px;">Analyzing transcript to create comprehension questions</p>
+      </div>
+    </div>
+  `;
+
+  // 绑定返回按钮
+  document.getElementById('backToChatBtn')?.addEventListener('click', backToChat);
+}
+
+function showQuizError(message: string) {
+  if (!chatMessages) return;
+
+  chatMessages.innerHTML = `
+    <div class="quiz-container">
+      <div class="quiz-header">
+        <h3>Comprehension Quiz</h3>
+        <button class="btn-back" id="backToChatBtn">← Back to Chat</button>
+      </div>
+      <div class="error-message">
+        <p class="status error">Failed to generate quiz</p>
+        <p>${escapeHtml(message)}</p>
+        <button class="btn btn-primary" id="retryQuizBtn" style="margin-top: 12px;">Try Again</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('backToChatBtn')?.addEventListener('click', backToChat);
+  document.getElementById('retryQuizBtn')?.addEventListener('click', handleGenerateQuiz);
+}
+
+function renderQuizUI() {
+  if (!chatMessages || quizQuestions.length === 0) return;
+
+  const questionsHtml = quizQuestions.map(question => {
+    const answer = quizAnswers.get(question.id);
+    const typeLabel = getQuestionTypeLabel(question.type);
+    const timestamp = formatTimestamp(question.timestamp_start);
+
+    return `
+      <div class="quiz-card" data-question-id="${question.id}">
+        <div class="quiz-card-header">
+          <span class="quiz-type quiz-type-${question.type}">${typeLabel}</span>
+          <span class="timestamp-link" data-timestamp="${question.timestamp_start}">
+            ⏱ ${timestamp}
+          </span>
+        </div>
+        <p class="quiz-question">${escapeHtml(question.text)}</p>
+        <div class="answer-section" id="answer-section-${question.id}">
+          <textarea
+            class="answer-input"
+            id="answer-input-${question.id}"
+            placeholder="Type your answer here..."
+            rows="2"
+          ></textarea>
+          <button class="btn btn-primary submit-answer-btn" data-question-id="${question.id}">
+            Submit Answer
+          </button>
+        </div>
+        <div class="feedback-section hidden" id="feedback-section-${question.id}"></div>
+      </div>
+    `;
+  }).join('');
+
+  chatMessages.innerHTML = `
+    <div class="quiz-container">
+      <div class="quiz-header">
+        <h3>Comprehension Quiz</h3>
+        <button class="btn-back" id="backToChatBtn">← Back to Chat</button>
+      </div>
+      <p class="quiz-intro">
+        Answer these 3 questions based on the video content. Click the timestamp to jump to the relevant part.
+      </p>
+      <div class="quiz-questions">
+        ${questionsHtml}
+      </div>
+    </div>
+  `;
+
+  // 绑定事件
+  document.getElementById('backToChatBtn')?.addEventListener('click', backToChat);
+
+  // 绑定时间戳点击
+  document.querySelectorAll('.timestamp-link').forEach(el => {
+    el.addEventListener('click', handleTimestampClick);
+  });
+
+  // 绑定提交按钮
+  document.querySelectorAll('.submit-answer-btn').forEach(btn => {
+    btn.addEventListener('click', handleSubmitAnswer);
+  });
+}
+
+function getQuestionTypeLabel(type: string): string {
+  switch (type) {
+    case 'gist': return 'Main Idea';
+    case 'detail': return 'Detail';
+    case 'tone': return 'Tone/Attitude';
+    default: return type;
+  }
+}
+
+function backToChat() {
+  currentMode = 'chat';
+  if (currentSubtitleData) {
+    showWelcomeMessage(currentSubtitleData);
+  }
+}
+
+// ============ 时间戳跳转 ============
+
+function handleTimestampClick(event: Event) {
+  const target = event.currentTarget as HTMLElement;
+  const timestamp = parseFloat(target.dataset.timestamp || '0');
+
+  // 发送跳转消息到 content script
+  chrome.runtime.sendMessage({
+    type: 'SEEK_TO_TIMESTAMP',
+    timestamp: timestamp
+  }, (response) => {
+    if (response?.success) {
+      showNotification(`Jumped to ${formatTimestamp(timestamp)}`);
+    } else {
+      console.error('Failed to seek:', response?.error);
+    }
+  });
+}
+
+// ============ 答案提交和评估 ============
+
+async function handleSubmitAnswer(event: Event) {
+  const btn = event.currentTarget as HTMLButtonElement;
+  const questionId = parseInt(btn.dataset.questionId || '0');
+  const question = quizQuestions.find(q => q.id === questionId);
+  const answerState = quizAnswers.get(questionId);
+
+  if (!question || !answerState || !llmClient) return;
+
+  const inputEl = document.getElementById(`answer-input-${questionId}`) as HTMLTextAreaElement;
+  const userAnswer = inputEl?.value.trim();
+
+  if (!userAnswer) {
+    showNotification('Please enter an answer');
+    return;
+  }
+
+  // 更新状态
+  answerState.userAnswer = userAnswer;
+  answerState.attemptCount += 1;
+  answerState.isSubmitting = true;
+
+  // 显示加载状态
+  btn.disabled = true;
+  btn.innerHTML = '<span class="btn-spinner"></span> Checking...';
+
+  try {
+    // 获取相关字幕片段
+    const relevantCues = getSubtitleSegment(
+      quizTranscriptSegment,
+      question.timestamp_start - 30,
+      60
+    );
+    const relevantTranscript = formatTranscriptForPrompt(relevantCues, false);
+
+    // 调用 LLM 评估答案
+    const evaluation = await llmClient.evaluateAnswer(
+      question.text,
+      userAnswer,
+      relevantTranscript,
+      answerState.attemptCount
+    );
+
+    answerState.evaluation = evaluation;
+
+    // 显示反馈
+    showAnswerFeedback(questionId, evaluation);
+
+  } catch (error) {
+    console.error('Failed to evaluate answer:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to check answer';
+    showAnswerError(questionId, errorMessage);
+  } finally {
+    answerState.isSubmitting = false;
+    btn.disabled = false;
+    btn.textContent = 'Submit Answer';
+  }
+}
+
+function showAnswerFeedback(questionId: number, evaluation: AnswerEvaluation) {
+  const feedbackSection = document.getElementById(`feedback-section-${questionId}`);
+  const answerSection = document.getElementById(`answer-section-${questionId}`);
+
+  if (!feedbackSection) return;
+
+  const feedbackClass = evaluation.is_correct ? 'feedback-correct' : 'feedback-incorrect';
+  const icon = evaluation.is_correct ? '✓' : '✗';
+
+  let feedbackHtml = `
+    <div class="feedback ${feedbackClass}">
+      <span class="feedback-icon">${icon}</span>
+      <div class="feedback-content">
+        <p class="feedback-text">${escapeHtml(evaluation.feedback)}</p>
+  `;
+
+  if (evaluation.hint && !evaluation.is_correct) {
+    feedbackHtml += `
+        <p class="feedback-hint">
+          <strong>Hint:</strong> ${escapeHtml(evaluation.hint)}
+        </p>
+    `;
+  }
+
+  if (evaluation.correct_answer) {
+    feedbackHtml += `
+        <p class="feedback-answer">
+          <strong>Correct answer:</strong> ${escapeHtml(evaluation.correct_answer)}
+        </p>
+    `;
+  }
+
+  feedbackHtml += `
+      </div>
+    </div>
+  `;
+
+  feedbackSection.innerHTML = feedbackHtml;
+  feedbackSection.classList.remove('hidden');
+
+  // 如果答案正确或已显示正确答案，隐藏输入区域
+  if (evaluation.is_correct || evaluation.correct_answer) {
+    answerSection?.classList.add('hidden');
+  }
+}
+
+function showAnswerError(questionId: number, message: string) {
+  const feedbackSection = document.getElementById(`feedback-section-${questionId}`);
+  if (!feedbackSection) return;
+
+  feedbackSection.innerHTML = `
+    <div class="feedback feedback-error">
+      <p>Error: ${escapeHtml(message)}</p>
+      <p style="font-size: 12px;">Please try again.</p>
+    </div>
+  `;
+  feedbackSection.classList.remove('hidden');
+}
 
 extractVocabBtn?.addEventListener('click', () => {
   if (!llmClient) {

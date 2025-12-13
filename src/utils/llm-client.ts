@@ -8,8 +8,17 @@ import type {
   ChatMessage,
   ChatRequest,
   ChatResponse,
-  APIError
+  APIError,
+  ComprehensionQuestion,
+  ComprehensionQuestionsResponse,
+  AnswerEvaluation
 } from '../types/llm';
+import {
+  buildSystemPrompt,
+  GENERATE_QUESTIONS_PROMPT,
+  buildEvaluateAnswerPrompt,
+  formatTranscriptForPrompt
+} from './prompt-templates';
 
 /** 默认请求超时时间 (ms) */
 const DEFAULT_TIMEOUT = 60000;
@@ -154,6 +163,59 @@ export class LLMClient {
         message: error instanceof Error ? error.message : 'Connection failed'
       };
     }
+  }
+
+  /**
+   * 生成听力理解测试题目
+   * @param videoTitle 视频标题
+   * @param channelName 频道名称
+   * @param cues 字幕片段
+   */
+  async generateQuestions(
+    videoTitle: string,
+    channelName: string,
+    cues: Array<{ start: number; text: string }>
+  ): Promise<ComprehensionQuestion[]> {
+    const transcriptText = formatTranscriptForPrompt(cues);
+    const systemPrompt = buildSystemPrompt(videoTitle, channelName, transcriptText);
+
+    const messages: ChatMessage[] = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: GENERATE_QUESTIONS_PROMPT }
+    ];
+
+    const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1024 });
+    const parsed = parseJSONResponse<ComprehensionQuestionsResponse>(response);
+
+    return parsed.questions;
+  }
+
+  /**
+   * 评估用户答案
+   * @param questionText 问题文本
+   * @param userAnswer 用户答案
+   * @param relevantTranscript 相关字幕片段
+   * @param attemptNumber 尝试次数（1=第一次，2+=后续尝试）
+   */
+  async evaluateAnswer(
+    questionText: string,
+    userAnswer: string,
+    relevantTranscript: string,
+    attemptNumber: number
+  ): Promise<AnswerEvaluation> {
+    const prompt = buildEvaluateAnswerPrompt(
+      questionText,
+      userAnswer,
+      relevantTranscript,
+      attemptNumber
+    );
+
+    const messages: ChatMessage[] = [
+      { role: 'user', content: prompt }
+    ];
+
+    const response = await this.chat(messages, { temperature: 0.5, maxTokens: 512 });
+    return parseJSONResponse<AnswerEvaluation>(response);
   }
 }
 
