@@ -10,61 +10,91 @@
   <div class="container">
     <!-- Header -->
     <header class="header">
-      <h1>🎓 YouTube AI Coach</h1>
-      <button id="settingsBtn" class="settings-btn" title="Settings">⚙️</button>
+      <h1>YouTube AI Coach</h1>
+      <button id="settingsBtn" class="settings-btn" title="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
     </header>
 
-    <!-- Video Info Section -->
-    <section class="video-info">
-      <h2>📊 Video Info</h2>
+    <!-- Video Info Section (Collapsible) -->
+    <section class="video-info" id="videoInfoSection">
+      <div class="video-info-header" id="videoInfoHeader">
+        <h2>Video Info</h2>
+        <span class="collapse-icon" id="collapseIcon">▼</span>
+      </div>
       <div id="videoInfoContent" class="video-info-content">
         <p class="placeholder">Open a YouTube video to start learning</p>
       </div>
     </section>
 
-    <!-- Main Content Area -->
+    <!-- Main Chat Area -->
     <main class="main-content">
-      <div id="contentArea" class="content-area">
-        <p class="welcome-message">
-          Welcome to YouTube AI English Coach!<br>
-          Navigate to a YouTube video to begin your interactive English lesson.
-        </p>
+      <div id="chatMessages" class="chat-messages">
+        <div class="welcome-message">
+          <p>Welcome to YouTube AI English Coach!</p>
+          <p>Navigate to a YouTube video to begin your interactive English lesson.</p>
+          <p class="config-hint" id="configHint">
+            <span class="warning-icon">!</span>
+            Please configure your API settings first.
+          </p>
+        </div>
       </div>
     </main>
 
     <!-- Input Section -->
     <footer class="input-section">
-      <textarea
-        id="userInput"
-        class="user-input"
-        placeholder="Ask a question or respond here..."
-        rows="2"
-      ></textarea>
-      <div class="button-group">
-        <button id="sendBtn" class="btn btn-primary">Send</button>
-        <button id="generateQuizBtn" class="btn btn-secondary">Generate Quiz</button>
+      <div class="input-wrapper">
+        <textarea
+          id="userInput"
+          class="user-input"
+          placeholder="Ask a question about the video..."
+          rows="1"
+        ></textarea>
+        <button id="sendBtn" class="send-btn" title="Send message">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="action-buttons">
+        <button id="generateQuizBtn" class="btn btn-action" title="Generate comprehension quiz">
+          <span class="btn-icon">?</span>
+          Quiz
+        </button>
+        <button id="extractVocabBtn" class="btn btn-action" title="Extract vocabulary">
+          <span class="btn-icon">A</span>
+          Vocab
+        </button>
+        <button id="generateClozeBtn" class="btn btn-action" title="Generate fill-in-the-blank">
+          <span class="btn-icon">_</span>
+          Cloze
+        </button>
       </div>
     </footer>
 
-    <!-- Settings Modal (hidden by default) -->
+    <!-- Settings Modal -->
     <div id="settingsModal" class="modal hidden">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>⚙️ API Configuration</h2>
-          <button id="closeSettingsBtn" class="close-btn">×</button>
+          <h2>API Configuration</h2>
+          <button id="closeSettingsBtn" class="close-btn">&times;</button>
         </div>
         <div class="modal-body">
           <div class="form-group">
-            <label for="baseUrlInput">Base URL:</label>
+            <label for="baseUrlInput">Base URL</label>
             <input
               type="text"
               id="baseUrlInput"
               class="form-input"
               placeholder="https://api.openai.com/v1"
             />
+            <span class="form-hint">OpenAI-compatible API endpoint</span>
           </div>
           <div class="form-group">
-            <label for="apiKeyInput">API Key:</label>
+            <label for="apiKeyInput">API Key</label>
             <div class="input-with-toggle">
               <input
                 type="password"
@@ -72,22 +102,36 @@
                 class="form-input"
                 placeholder="sk-..."
               />
-              <button id="toggleApiKeyBtn" class="toggle-btn">👁️</button>
+              <button id="toggleApiKeyBtn" class="toggle-btn" title="Show/hide API key">
+                <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
             </div>
           </div>
           <div class="form-group">
-            <label for="modelSelect">Model:</label>
+            <label for="modelSelect">Model</label>
             <select id="modelSelect" class="form-select">
-              <option value="gpt-4o-mini">gpt-4o-mini</option>
+              <option value="gpt-4o-mini">gpt-4o-mini (Recommended)</option>
               <option value="gpt-4o">gpt-4o</option>
               <option value="gpt-4-turbo">gpt-4-turbo</option>
               <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+              <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet</option>
+              <option value="claude-3-5-haiku-20241022">claude-3-5-haiku</option>
             </select>
+          </div>
+          <div class="form-group">
+            <button id="testConnectionBtn" class="btn btn-test">
+              <span id="testBtnText">Test Connection</span>
+              <span id="testBtnSpinner" class="btn-spinner hidden"></span>
+            </button>
+            <div id="testResult" class="test-result hidden"></div>
           </div>
         </div>
         <div class="modal-footer">
-          <button id="saveConfigBtn" class="btn btn-primary">Save</button>
           <button id="cancelConfigBtn" class="btn btn-secondary">Cancel</button>
+          <button id="saveConfigBtn" class="btn btn-primary">Save</button>
         </div>
       </div>
     </div>

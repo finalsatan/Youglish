@@ -1,8 +1,8 @@
 # YouTube AI English Coach - 任务清单
 
 ## 项目进度总览
-- **当前阶段**: Milestone 3 - LLM 集成 + 配置界面
-- **完成进度**: 2/6 个里程碑
+- **当前阶段**: Milestone 4 - 听力测试功能
+- **完成进度**: 3/6 个里程碑
 - **更新时间**: 2025-12-13
 - **技术栈变更**: 已迁移到 Vite + CRXJS 构建系统 ✅
 
@@ -107,56 +107,68 @@
 
 ---
 
-## Milestone 3: LLM 集成 + 配置界面 ⏳
+## Milestone 3: LLM 集成 + 配置界面 ✅
 
 ### 3.1 类型定义
-- [ ] 创建 `src/types/llm.d.ts`
-- [ ] 定义 LLM 配置接口
-- [ ] 定义消息格式接口
-- [ ] 定义 API 响应接口
+- [x] 创建 `src/types/llm.ts`
+- [x] 定义 LLM 配置接口 (`LLMConfig`)
+- [x] 定义消息格式接口 (`ChatMessage`, `ChatRequest`, `ChatResponse`)
+- [x] 定义 API 响应接口 (`APIError`, `ComprehensionQuestion`, `VocabItem` 等)
 
 ### 3.2 配置管理
-- [ ] 创建 `src/utils/config-manager.ts`
-- [ ] 实现 `saveConfig()` - 保存到 `chrome.storage.local`
-- [ ] 实现 `getConfig()` - 读取配置
-- [ ] 实现 `isConfigured()` - 检查配置完整性
-- [ ] 设置默认配置值
+- [x] 创建 `src/utils/config-manager.ts`
+- [x] 实现 `saveConfig()` - 保存到 `chrome.storage.local`
+- [x] 实现 `getConfig()` - 读取配置
+- [x] 实现 `isConfigured()` - 检查配置完整性
+- [x] 设置默认配置值 (`DEFAULT_LLM_CONFIG`)
 
 ### 3.3 LLM 客户端
-- [ ] 创建 `src/utils/llm-client.ts`
-- [ ] 实现 OpenAI 兼容的 API 调用
-- [ ] 实现 `chat()` 方法
-- [ ] 实现错误处理（网络错误、API 错误）
-- [ ] 实现超时处理
+- [x] 创建 `src/utils/llm-client.ts`
+- [x] 实现 OpenAI 兼容的 API 调用
+- [x] 实现 `chat()` 方法
+- [x] 实现错误处理（网络错误、API 错误）
+- [x] 实现超时处理 (AbortController)
+- [x] 实现 `testConnection()` 方法
+- [x] 实现 `parseJSONResponse()` 工具函数（带容错处理）
 
 ### 3.4 Prompt 模板
-- [ ] 创建 `src/utils/prompt-templates.ts`
-- [ ] 实现 `GLOBAL_PERSONA_PROMPT`（全局角色设定）
-- [ ] 准备其他 Prompt 模板结构
+- [x] 创建 `src/utils/prompt-templates.ts`
+- [x] 实现 `GLOBAL_PERSONA_PROMPT`（全局角色设定）
+- [x] 实现 `buildSystemPrompt()` - 构建带视频上下文的系统提示
+- [x] 实现 `GENERATE_QUESTIONS_PROMPT` - 听力测试题目生成
+- [x] 实现 `buildEvaluateAnswerPrompt()` - 答案评估（渐进式提示）
+- [x] 实现 `EXTRACT_VOCAB_PROMPT` - 词汇挖掘
+- [x] 实现 `GENERATE_CLOZE_PROMPT` - 填空题生成
+- [x] 实现 `formatTranscriptForPrompt()` - 字幕格式化
 
 ### 3.5 配置界面
-- [ ] 在 `sidepanel/index.html` 添加设置按钮
-- [ ] 创建配置面板 UI（模态框或折叠面板）
-- [ ] 添加 Base URL 输入框
-- [ ] 添加 API Key 输入框（带显示/隐藏切换）
-- [ ] 添加 Model 选择下拉框
-- [ ] 实现保存/取消按钮逻辑
+- [x] 在 `sidepanel/index.html` 添加设置按钮（SVG 图标）
+- [x] 创建配置面板 UI（模态框）
+- [x] 添加 Base URL 输入框（带提示）
+- [x] 添加 API Key 输入框（带显示/隐藏切换）
+- [x] 添加 Model 选择下拉框（支持 OpenAI 和 Claude 模型）
+- [x] 实现保存/取消按钮逻辑
+- [x] 添加 "Test Connection" 按钮
 
 ### 3.6 基础聊天功能
-- [ ] 在侧边栏添加输入框和发送按钮
-- [ ] 实现用户消息发送
-- [ ] 调用 LLM API 获取回复
-- [ ] 显示 AI 回复
-- [ ] 添加 Loading 状态提示
+- [x] 重新设计聊天 UI（消息气泡样式）
+- [x] 实现用户消息发送（Enter 发送，Shift+Enter 换行）
+- [x] 调用 LLM API 获取回复
+- [x] 显示 AI 回复（支持基础 Markdown）
+- [x] 添加 Loading 状态提示（打字动画）
+- [x] 实现对话历史管理
+- [x] 添加功能按钮（Quiz、Vocab、Cloze）
 
 ### 3.7 测试验证
-- [ ] 测试配置保存和读取
-- [ ] 测试 API 连接（使用真实 API Key）
-- [ ] 测试基础对话功能
-- [ ] 测试错误提示（无配置、网络错误等）
+- [x] TypeScript 编译成功
+- [x] Vite 构建成功
+- [ ] 测试配置保存和读取（需手动测试）
+- [ ] 测试 API 连接（需真实 API Key）
+- [ ] 测试基础对话功能（需手动测试）
+- [ ] 测试错误提示（需手动测试）
 
 **预计完成时间**: 2-3 天
-**实际完成时间**: _待更新_
+**实际完成时间**: 2025-12-13 (1 天)
 
 ---
 

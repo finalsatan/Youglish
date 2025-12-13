@@ -113,11 +113,11 @@ All AI responses must return JSON format for parsing.
 
 - `manifest.json`: Manifest V3 config (root directory for Chrome loading, not in src/)
 - `src/types/youtube.d.ts`: YouTube API types (`SubtitleCue`, `SubtitleTrack`, `VideoMetadata`, `SubtitleData`, `CaptionTrackRaw`, `InnerTubeResponse`)
+- `src/types/llm.ts`: LLM types (`LLMConfig`, `ChatMessage`, `ChatRequest`, `ChatResponse`, `ComprehensionQuestion`, `VocabItem`)
 - `src/utils/subtitle-parser.ts`: Subtitle extraction logic with InnerTube API support
-- `src/utils/llm-client.ts`: OpenAI-compatible API client (planned for Milestone 3)
-- `src/utils/config-manager.ts`: Chrome storage wrapper for API config (planned for Milestone 3)
-- `src/utils/prompt-templates.ts`: All prompt templates (planned for Milestone 3)
-- `src/types/llm.d.ts`: LLM request/response types (planned for Milestone 3)
+- `src/utils/llm-client.ts`: OpenAI-compatible API client with timeout and error handling
+- `src/utils/config-manager.ts`: Chrome storage wrapper for API config
+- `src/utils/prompt-templates.ts`: All prompt templates for English coaching
 
 ## MVP Features (P0)
 
@@ -164,12 +164,13 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 
 ## Current Implementation Status
 
-**Completed Milestones** (2/6):
+**Completed Milestones** (3/6):
 - ✅ **Milestone 1**: Basic framework, manifest V3, side panel UI
 - ✅ **Milestone 2**: Subtitle extraction, video metadata, message communication
+- ✅ **Milestone 3**: LLM integration, config management, chat UI, prompt templates
 
 **In Progress**:
-- ⏳ **Milestone 3**: LLM integration (config manager, API client, prompt templates)
+- ⏳ **Milestone 4**: Comprehension quiz feature
 
 **Key Implementation Details**:
 
@@ -199,12 +200,39 @@ When user switches videos, the extension provides smooth transition with loading
 ### State Management
 - **Content Script**: Stateless, re-extracts on YouTube SPA navigation
 - **Background**: Stateless relay only (MV3 constraint)
-- **Side Panel**: Stores `currentSubtitleData: SubtitleData | null` as persistent state
+- **Side Panel**: Stores `currentSubtitleData: SubtitleData | null` and `chatHistory: ChatMessage[]` as persistent state
+
+### LLM Integration (`src/utils/llm-client.ts`)
+- `LLMClient` class: OpenAI-compatible API client with timeout support
+- `chat()`: Sends messages to LLM API, returns response text
+- `testConnection()`: Validates API configuration
+- `parseJSONResponse()`: Robust JSON parsing with markdown code block handling
+
+### Config Management (`src/utils/config-manager.ts`)
+- `saveConfig()`: Saves LLM config to `chrome.storage.local`
+- `getConfig()`: Retrieves config with defaults
+- `isConfigured()`: Checks if API key is set
+
+### Prompt Templates (`src/utils/prompt-templates.ts`)
+- `GLOBAL_PERSONA_PROMPT`: English coach persona based on Luke's methodology
+- `buildSystemPrompt()`: Combines persona with video context
+- `GENERATE_QUESTIONS_PROMPT`: Creates comprehension quiz (gist/detail/tone)
+- `buildEvaluateAnswerPrompt()`: Progressive hint system for wrong answers
+- `EXTRACT_VOCAB_PROMPT`: Identifies idiomatic expressions
+- `GENERATE_CLOZE_PROMPT`: Creates fill-in-the-blank exercises
+
+### Chat UI Features
+- Message bubbles with user/assistant distinction
+- Typing indicator animation during API calls
+- Enter to send, Shift+Enter for newline
+- Basic markdown rendering (bold, italic, code)
+- Video info section (collapsible)
+- Action buttons: Quiz, Vocab, Cloze (placeholders for Milestone 4-5)
 
 ## Development Workflow
 
 **Testing**: See `doc/milestone2-testing.md` for comprehensive test scenarios (manual captions, auto captions, no captions, SPA routing).
 
-**Task Tracking**: See `doc/tasks.md` for detailed checklist across 6 milestones. Current status: Milestone 3 in progress (2/6 complete).
+**Task Tracking**: See `doc/tasks.md` for detailed checklist across 6 milestones. Current status: Milestone 4 in progress (3/6 complete).
 
 **Specifications**: See `doc/development-plan.md` for technical specs and `doc/youglish.md` (PRD) for product requirements and prompt templates.

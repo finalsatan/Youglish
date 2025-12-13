@@ -1,0 +1,192 @@
+/**
+ * LLM 客户端
+ * 实现 OpenAI 兼容的 API 调用
+ */
+
+import type {
+  LLMConfig,
+  ChatMessage,
+  ChatRequest,
+  ChatResponse,
+  APIError
+} from '../types/llm';
+
+/** 默认请求超时时间 (ms) */
+const DEFAULT_TIMEOUT = 60000;
+
+/** 默认温度参数 */
+const DEFAULT_TEMPERATURE = 0.7;
+
+/** 默认最大 token 数 */
+const DEFAULT_MAX_TOKENS = 2048;
+
+/**
+ * LLM 客户端类
+ */
+export class LLMClient {
+  private config: LLMConfig;
+  private abortController: AbortController | null = null;
+
+  constructor(config: LLMConfig) {
+    this.config = config;
+  }
+
+  /**
+   * 更新配置
+   */
+  updateConfig(config: LLMConfig): void {
+    this.config = config;
+  }
+
+  /**
+   * 发送聊天请求
+   * @param messages 消息历史
+   * @param options 可选参数
+   */
+  async chat(
+    messages: ChatMessage[],
+    options: {
+      temperature?: number;
+      maxTokens?: number;
+      timeout?: number;
+    } = {}
+  ): Promise<string> {
+    const {
+      temperature = DEFAULT_TEMPERATURE,
+      maxTokens = DEFAULT_MAX_TOKENS,
+      timeout = DEFAULT_TIMEOUT
+    } = options;
+
+    // 检查配置
+    if (!this.config.apiKey) {
+      throw new Error('API Key is not configured');
+    }
+
+    if (!this.config.baseURL) {
+      throw new Error('Base URL is not configured');
+    }
+
+    // 构建请求
+    const requestBody: ChatRequest = {
+      model: this.config.model,
+      messages,
+      temperature,
+      max_tokens: maxTokens,
+      stream: false
+    };
+
+    // 创建 AbortController 用于超时控制
+    this.abortController = new AbortController();
+    const timeoutId = setTimeout(() => {
+      this.abortController?.abort();
+    }, timeout);
+
+    try {
+      const url = `${this.config.baseURL.replace(/\/$/, '')}/chat/completions`;
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.config.apiKey}`
+        },
+        body: JSON.stringify(requestBody),
+        signal: this.abortController.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({})) as APIError;
+        const errorMessage = errorData.error?.message || `HTTP Error: ${response.status}`;
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json() as ChatResponse;
+
+      if (!data.choices || data.choices.length === 0) {
+        throw new Error('No response from AI model');
+      }
+
+      return data.choices[0].message.content;
+    } catch (error) {
+      clearTimeout(timeoutId);
+
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new Error('Request timed out. Please try again.');
+        }
+        throw error;
+      }
+
+      throw new Error('Unknown error occurred');
+    } finally {
+      this.abortController = null;
+    }
+  }
+
+  /**
+   * 取消当前请求
+   */
+  cancel(): void {
+    this.abortController?.abort();
+  }
+
+  /**
+   * 测试 API 连接
+   * 发送一个简单的请求验证配置是否正确
+   */
+  async testConnection(): Promise<{ success: boolean; message: string; model?: string }> {
+    try {
+      const response = await this.chat(
+        [{ role: 'user', content: 'Hi, please respond with just "OK".' }],
+        { maxTokens: 10, timeout: 15000 }
+      );
+
+      return {
+        success: true,
+        message: 'Connection successful!',
+        model: this.config.model
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Connection failed'
+      };
+    }
+  }
+}
+
+/**
+ * 创建 LLM 客户端实例
+ */
+export function createLLMClient(config: LLMConfig): LLMClient {
+  return new LLMClient(config);
+}
+
+/**
+ * 解析 JSON 响应（带容错处理）
+ * LLM 可能返回带 markdown 代码块的 JSON
+ */
+export function parseJSONResponse<T>(text: string): T {
+  // 移除可能的 markdown 代码块标记
+  let cleaned = text.trim();
+
+  // 处理 ```json ... ``` 格式
+  const jsonBlockMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (jsonBlockMatch) {
+    cleaned = jsonBlockMatch[1].trim();
+  }
+
+  // 尝试解析 JSON
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch (error) {
+    // 如果解析失败，尝试找到 JSON 对象/数组的边界
+    const jsonMatch = cleaned.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+    if (jsonMatch) {
+      return JSON.parse(jsonMatch[1]) as T;
+    }
+    throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
