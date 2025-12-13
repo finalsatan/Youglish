@@ -220,6 +220,7 @@ When user switches videos, the extension provides smooth transition with loading
 - `GLOBAL_PERSONA_PROMPT`: English coach persona based on Luke's methodology
 - `buildSystemPrompt()`: Combines persona with video context
 - `GENERATE_QUESTIONS_PROMPT`: Creates comprehension quiz (gist/detail/tone)
+- `buildGenerateQuestionsPrompt()`: Creates quiz with history to avoid duplicates
 - `buildEvaluateAnswerPrompt()`: Progressive hint system for wrong answers
 - `EXTRACT_VOCAB_PROMPT`: Identifies idiomatic expressions
 - `GENERATE_CLOZE_PROMPT`: Creates fill-in-the-blank exercises
@@ -238,6 +239,8 @@ When user switches videos, the extension provides smooth transition with loading
 - **Timestamp Links**: Click to jump to relevant video position
 - **Answer Evaluation**: Progressive hint system (first wrong → hint, second wrong → reveal answer)
 - **UI States**: Generating, error, quiz cards with feedback sections
+- **Next 3 Questions**: After completing all questions, button appears to generate more
+- **Duplicate Prevention**: Tracks previously asked questions to avoid repetition
 
 ## Development Workflow
 

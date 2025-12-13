@@ -57,6 +57,9 @@ let quizTranscriptSegment: SubtitleCue[] = [];
 /** 当前显示模式：'chat' 或 'quiz' */
 let currentMode: 'chat' | 'quiz' = 'chat';
 
+/** 历史问题列表（用于避免生成重复问题） */
+let previousQuestionTexts: string[] = [];
+
 // ============ DOM 元素引用 ============
 
 // 设置相关
@@ -256,6 +259,7 @@ function handleVideoChanged(videoId: string | null) {
   isGeneratingQuiz = false;
   quizTranscriptSegment = [];
   currentMode = 'chat';
+  previousQuestionTexts = []; // 重置历史问题
 
   // 显示加载状态
   if (videoInfoContent) {
@@ -536,14 +540,20 @@ async function handleGenerateQuiz() {
       quizTranscriptSegment = cues.slice(0, 50);
     }
 
-    // 调用 LLM 生成问题
+    // 调用 LLM 生成问题（传入历史问题以避免重复）
     const questions = await llmClient.generateQuestions(
       currentSubtitleData.metadata.title,
       currentSubtitleData.metadata.channelName,
-      quizTranscriptSegment
+      quizTranscriptSegment,
+      previousQuestionTexts
     );
 
     quizQuestions = questions;
+
+    // 将新问题添加到历史记录中
+    questions.forEach(q => {
+      previousQuestionTexts.push(q.text);
+    });
 
     // 初始化答案状态
     questions.forEach(q => {

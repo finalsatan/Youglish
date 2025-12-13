@@ -40,7 +40,7 @@ Remember: Base all your responses strictly on the transcript above. If the user 
 }
 
 /**
- * 生成听力理解测试题目的 Prompt
+ * 生成听力理解测试题目的 Prompt（基础版）
  */
 export const GENERATE_QUESTIONS_PROMPT = `**Task**: Create a mini-quiz based *strictly* on the provided transcript segment.
 
@@ -76,6 +76,57 @@ export const GENERATE_QUESTIONS_PROMPT = `**Task**: Create a mini-quiz based *st
     }
   ]
 }`;
+
+/**
+ * 构建带历史问题的生成题目 Prompt
+ * @param previousQuestions 之前已经问过的问题列表
+ */
+export function buildGenerateQuestionsPrompt(previousQuestions: string[]): string {
+  const basePrompt = `**Task**: Create a mini-quiz based *strictly* on the provided transcript segment.
+
+**Requirements**:
+1. Generate 3 comprehension questions.
+   - Question 1: Focus on the "Gist" (Main idea of the segment).
+   - Question 2: Focus on "Specific Detail" (Facts, numbers, names, specific things mentioned).
+   - Question 3: Focus on "Tone/Attitude" (How does the speaker feel? What's their opinion?).
+2. For each question, identify the exact timestamp (in seconds) in the transcript where the answer can be found.
+3. Questions should be challenging but fair for a B1-B2 learner.
+4. DO NOT include the answer in the question.
+5. Questions MUST be DIFFERENT from any previously asked questions.`;
+
+  const previousQuestionsSection = previousQuestions.length > 0
+    ? `
+
+**Previously Asked Questions (DO NOT repeat these or ask similar questions)**:
+${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
+    : '';
+
+  return `${basePrompt}${previousQuestionsSection}
+
+**Output format**: Return ONLY valid JSON, no other text.
+{
+  "questions": [
+    {
+      "id": 1,
+      "type": "gist",
+      "text": "What is the main topic the speaker is discussing in this segment?",
+      "timestamp_start": 120
+    },
+    {
+      "id": 2,
+      "type": "detail",
+      "text": "What specific example does the speaker mention to illustrate their point?",
+      "timestamp_start": 145
+    },
+    {
+      "id": 3,
+      "type": "tone",
+      "text": "How does the speaker seem to feel about this topic?",
+      "timestamp_start": 160
+    }
+  ]
+}`;
+}
 
 /**
  * 评估答案的 Prompt

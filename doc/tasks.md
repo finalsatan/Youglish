@@ -374,6 +374,7 @@ _暂无_
 - ✅ 在 `llm-client.ts` 实现 `generateQuestions()` 方法
   - ✅ 调用 LLM 生成 3 种类型问题（gist/detail/tone）
   - ✅ JSON 响应解析和错误处理
+  - ✅ 支持传入历史问题避免重复
 - ✅ 在 `llm-client.ts` 实现 `evaluateAnswer()` 方法
   - ✅ 渐进式提示系统（第一次错误给提示，第二次揭示答案）
 - ✅ 在 `sidepanel.ts` 实现完整的 Quiz 功能
@@ -381,10 +382,14 @@ _暂无_
   - ✅ 问题卡片 UI 渲染
   - ✅ 答案提交和评估
   - ✅ 反馈显示（正确/错误/提示）
+  - ✅ "Next 3 Questions" 按钮（完成所有问题后显示）
+  - ✅ 历史问题追踪（避免生成重复问题）
 - ✅ 实现时间戳跳转功能
   - ✅ Side Panel → Background → Content Script 消息链
   - ✅ 点击时间戳跳转到视频对应位置
 - ✅ 在 `sidepanel.css` 添加 Quiz 相关样式
+- ✅ 在 `prompt-templates.ts` 添加 `buildGenerateQuestionsPrompt()` 函数
+  - ✅ 支持传入历史问题列表，要求 LLM 不重复生成
 - ✅ TypeScript 编译和 Vite 构建成功
 - 📋 准备手动测试 Quiz 功能
 

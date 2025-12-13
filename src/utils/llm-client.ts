@@ -16,6 +16,7 @@ import type {
 import {
   buildSystemPrompt,
   GENERATE_QUESTIONS_PROMPT,
+  buildGenerateQuestionsPrompt,
   buildEvaluateAnswerPrompt,
   formatTranscriptForPrompt
 } from './prompt-templates';
@@ -170,18 +171,25 @@ export class LLMClient {
    * @param videoTitle 视频标题
    * @param channelName 频道名称
    * @param cues 字幕片段
+   * @param previousQuestions 之前已经问过的问题（用于避免重复）
    */
   async generateQuestions(
     videoTitle: string,
     channelName: string,
-    cues: Array<{ start: number; text: string }>
+    cues: Array<{ start: number; text: string }>,
+    previousQuestions: string[] = []
   ): Promise<ComprehensionQuestion[]> {
     const transcriptText = formatTranscriptForPrompt(cues);
     const systemPrompt = buildSystemPrompt(videoTitle, channelName, transcriptText);
 
+    // 根据是否有历史问题选择不同的 prompt
+    const userPrompt = previousQuestions.length > 0
+      ? buildGenerateQuestionsPrompt(previousQuestions)
+      : GENERATE_QUESTIONS_PROMPT;
+
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
-      { role: 'user', content: GENERATE_QUESTIONS_PROMPT }
+      { role: 'user', content: userPrompt }
     ];
 
     const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1024 });
