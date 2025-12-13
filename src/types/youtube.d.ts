@@ -59,35 +59,104 @@ export interface SubtitleData {
 }
 
 /**
+ * YouTube 字幕轨道原始数据（来自 API）
+ * 注意：YouTube 已将 name.simpleText 改为 name.runs[0].text 格式
+ */
+export interface CaptionTrackRaw {
+  baseUrl: string;
+  name: {
+    // 新格式：runs 数组
+    runs?: Array<{ text: string }>;
+    // 旧格式：simpleText（已弃用，保留兼容）
+    simpleText?: string;
+  };
+  vssId?: string;
+  languageCode: string;
+  kind?: string; // 'asr' = auto-generated
+  isTranslatable?: boolean;
+}
+
+/**
  * YouTube ytInitialPlayerResponse 对象的部分类型定义
  * （仅包含我们需要使用的字段）
  */
 export interface YTInitialPlayerResponse {
-  videoDetails?: {
-    videoId: string;
-    title: string;
-    lengthSeconds: string;
-    shortDescription?: string;
-    author?: string;
-    channelId?: string;
-  };
+  videoDetails?: VideoDetailsRaw;
   captions?: {
     playerCaptionsTracklistRenderer?: {
-      captionTracks?: Array<{
-        baseUrl: string;
-        name: {
-          simpleText: string;
-        };
-        vssId: string;
+      captionTracks?: CaptionTrackRaw[];
+      translationLanguages?: Array<{
         languageCode: string;
-        kind?: string;
-        isTranslatable: boolean;
+        languageName: {
+          runs?: Array<{ text: string }>;
+          simpleText?: string;
+        };
       }>;
       audioTracks?: Array<{
         captionTrackIndices: number[];
       }>;
     };
   };
+}
+
+/**
+ * 视频详情原始数据
+ */
+export interface VideoDetailsRaw {
+  videoId: string;
+  title: string;
+  lengthSeconds: string;
+  shortDescription?: string;
+  author?: string;
+  channelId?: string;
+}
+
+/**
+ * InnerTube API 上下文
+ */
+export interface InnerTubeContext {
+  client: {
+    clientName: string;
+    clientVersion: string;
+  };
+}
+
+/**
+ * InnerTube API 请求体
+ */
+export interface InnerTubeRequest {
+  context: InnerTubeContext;
+  videoId: string;
+}
+
+/**
+ * InnerTube API 响应
+ */
+export interface InnerTubeResponse {
+  playabilityStatus?: {
+    status: string;
+    reason?: string;
+    errorScreen?: {
+      playerErrorMessageRenderer?: {
+        subreason?: {
+          runs?: Array<{ text: string }>;
+        };
+      };
+    };
+  };
+  captions?: {
+    playerCaptionsTracklistRenderer?: {
+      captionTracks?: CaptionTrackRaw[];
+      translationLanguages?: Array<{
+        languageCode: string;
+        languageName: {
+          runs?: Array<{ text: string }>;
+          simpleText?: string;
+        };
+      }>;
+    };
+  };
+  videoDetails?: VideoDetailsRaw;
 }
 
 /**

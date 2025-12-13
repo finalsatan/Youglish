@@ -66,14 +66,17 @@ Content Script ←→ Background (Service Worker) ←→ Side Panel
 
 ### Subtitle Extraction Strategy
 
-**Primary method**: Parse `ytInitialPlayerResponse.captions` object (more stable)
-**Fallback method**: Intercept `/api/timedtext` network requests (not yet implemented)
+**Primary method**: InnerTube API (`/youtubei/v1/player`) with Android client context (more reliable)
+**Fallback method**: Parse `ytInitialPlayerResponse.captions` object from page
 **Priority**: Manual captions > Auto-generated captions
 
 **Implementation notes**:
-- YouTube's `ytInitialPlayerResponse` object loads asynchronously; use `waitForYouTubeReady()` with 500ms polling
-- TimedText API returns JSON3 format: `{ events: [{ tStartMs, dDurationMs, segs: [{ utf8 }] }] }`
-- Always normalize timestamps to seconds (API returns milliseconds)
+- Uses InnerTube API with Android client identity (same approach as youtube-transcript-api Python library)
+- Extracts `INNERTUBE_API_KEY` from page scripts for API authentication
+- Supports both new (`name.runs[0].text`) and legacy (`name.simpleText`) caption track formats
+- Prefers XML format for subtitle content (more stable than JSON3)
+- Falls back to JSON3 format if XML parsing fails
+- Detects PoToken requirements (`&exp=xpe` in URL) and reports clear error
 - Handle YouTube SPA routing with `MutationObserver` on document to detect URL changes
 
 Output format: `SubtitleCue[] = { text: string, start: number, duration: number }[]`
@@ -109,8 +112,8 @@ All AI responses must return JSON format for parsing.
 ### Critical Files
 
 - `manifest.json`: Manifest V3 config (root directory for Chrome loading, not in src/)
-- `src/types/youtube.d.ts`: YouTube API types (`SubtitleCue`, `SubtitleTrack`, `VideoMetadata`, `SubtitleData`)
-- `src/utils/subtitle-parser.ts`: Subtitle extraction logic (primary implementation complete)
+- `src/types/youtube.d.ts`: YouTube API types (`SubtitleCue`, `SubtitleTrack`, `VideoMetadata`, `SubtitleData`, `CaptionTrackRaw`, `InnerTubeResponse`)
+- `src/utils/subtitle-parser.ts`: Subtitle extraction logic with InnerTube API support
 - `src/utils/llm-client.ts`: OpenAI-compatible API client (planned for Milestone 3)
 - `src/utils/config-manager.ts`: Chrome storage wrapper for API config (planned for Milestone 3)
 - `src/utils/prompt-templates.ts`: All prompt templates (planned for Milestone 3)
@@ -134,13 +137,15 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 
 ## Known Technical Challenges
 
-1. **YouTube DOM instability**: YouTube frequently changes class names. Always prefer `ytInitialPlayerResponse` object access over DOM selectors where possible.
+1. **YouTube API structure changes**: YouTube frequently updates data structures. The extension supports both new (`name.runs[0].text`) and legacy (`name.simpleText`) formats. Always check both formats when parsing caption track data.
 
 2. **Service Worker lifecycle**: MV3 background scripts can terminate anytime. Never store critical state in background, always in side panel or forward immediately.
 
 3. **Timestamp accuracy**: Video `currentTime` is in seconds (float). Subtitle timestamps may be in ms or seconds depending on source. Always normalize to seconds.
 
 4. **JSON parsing robustness**: LLM may return invalid JSON. Always wrap `JSON.parse()` in try-catch and provide fallback UI (show raw text + error message).
+
+5. **PoToken requirements**: Some videos require authentication tokens. The extension detects `&exp=xpe` in subtitle URLs and reports a clear error instead of failing silently.
 
 ## Debugging Chrome Extension
 
@@ -151,8 +156,9 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 
 **Common checks**:
 - Verify `ytInitialPlayerResponse` exists: Type in YouTube console: `window.ytInitialPlayerResponse`
+- Check InnerTube API key: Search for `INNERTUBE_API_KEY` in page source
 - Check message flow: Search for "received message:" in all three consoles
-- Test subtitle API: `fetch(baseUrl + '&fmt=json3').then(r => r.json()).then(console.log)`
+- Test subtitle API: `fetch(baseUrl).then(r => r.text()).then(console.log)` (XML format)
 
 **Reload workflow**: After code changes in dev mode, Vite's HMR will auto-reload the extension. For production builds, run `npm run build`, then click refresh icon in chrome://extensions/, then reload YouTube page.
 
@@ -168,9 +174,13 @@ P1 features (grammar focus, roleplay) are documented but not prioritized.
 **Key Implementation Details**:
 
 ### Subtitle Extraction (`src/utils/subtitle-parser.ts`)
-- `extractYTInitialPlayerResponse()`: Waits for YouTube's async data loading (10s timeout)
+- `extractInnerTubeApiKey()`: Extracts API key from page scripts
+- `fetchInnerTubeData()`: Calls InnerTube API with Android client context
+- `extractYTInitialPlayerResponse()`: Fallback method to get data from page object
+- `extractSubtitleTracks()`: Converts raw caption tracks to internal format (handles both name formats)
 - `selectBestEnglishTrack()`: Manual captions prioritized over auto-generated
-- `fetchSubtitleCues()`: Uses TimedText API with `fmt=json3` parameter
+- `fetchSubtitleCuesXML()`: Primary method - fetches subtitles in XML format
+- `fetchSubtitleCues()`: Fallback method - fetches subtitles in JSON3 format
 - `getSubtitleSegment()`: Time-based filtering for LLM context windows
 
 ### Message Flow Implementation
