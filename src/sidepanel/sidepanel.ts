@@ -9,7 +9,7 @@
  */
 
 import type { SubtitleData, SubtitleCue } from '../types/youtube';
-import type { LLMConfig, ChatMessage, UIMessage, ComprehensionQuestion, QuestionAnswer, AnswerEvaluation } from '../types/llm';
+import type { LLMConfig, ChatMessage, UIMessage, ComprehensionQuestion, QuestionAnswer, AnswerEvaluation, VocabItem, ClozeTest } from '../types/llm';
 import { DEFAULT_LLM_CONFIG } from '../types/llm';
 import { LLMClient, createLLMClient } from '../utils/llm-client';
 import { saveConfig, getConfig, isConfigured } from '../utils/config-manager';
@@ -55,10 +55,32 @@ let isGeneratingQuiz = false;
 let quizTranscriptSegment: SubtitleCue[] = [];
 
 /** 当前显示模式：'chat' 或 'quiz' */
-let currentMode: 'chat' | 'quiz' = 'chat';
+let currentMode: 'chat' | 'quiz' | 'vocab' | 'cloze' = 'chat';
 
 /** 历史问题列表（用于避免生成重复问题） */
 let previousQuestionTexts: string[] = [];
+
+// ============ Vocab 状态 ============
+
+/** 当前词汇列表 */
+let vocabList: VocabItem[] = [];
+
+/** 是否正在提取词汇 */
+let isExtractingVocab = false;
+
+// ============ Cloze 状态 ============
+
+/** 当前填空练习 */
+let currentCloze: ClozeTest | null = null;
+
+/** 填空答案（索引 -> 用户答案） */
+let clozeAnswers: Map<number, string> = new Map();
+
+/** 是否正在生成填空 */
+let isGeneratingCloze = false;
+
+/** 填空是否已提交检查 */
+let clozeSubmitted = false;
 
 // ============ DOM 元素引用 ============
 
@@ -260,6 +282,16 @@ function handleVideoChanged(videoId: string | null) {
   quizTranscriptSegment = [];
   currentMode = 'chat';
   previousQuestionTexts = []; // 重置历史问题
+
+  // 重置 Vocab 状态
+  vocabList = [];
+  isExtractingVocab = false;
+
+  // 重置 Cloze 状态
+  currentCloze = null;
+  clozeAnswers = new Map();
+  isGeneratingCloze = false;
+  clozeSubmitted = false;
 
   // 显示加载状态
   if (videoInfoContent) {
@@ -875,29 +907,413 @@ function showMoreQuestionsButton() {
   document.getElementById('moreQuestionsBtn')?.addEventListener('click', handleGenerateQuiz);
 }
 
-extractVocabBtn?.addEventListener('click', () => {
-  if (!llmClient) {
-    addSystemMessage('Please configure your API settings first.');
-    return;
-  }
-  if (!currentSubtitleData) {
-    addSystemMessage('Please navigate to a YouTube video first.');
-    return;
-  }
-  showNotification('Vocabulary extraction coming in Milestone 5!');
-});
+extractVocabBtn?.addEventListener('click', handleExtractVocab);
 
-generateClozeBtn?.addEventListener('click', () => {
+async function handleExtractVocab() {
   if (!llmClient) {
-    addSystemMessage('Please configure your API settings first.');
+    addSystemMessage('Please configure your API settings first (click the gear icon).');
     return;
   }
   if (!currentSubtitleData) {
-    addSystemMessage('Please navigate to a YouTube video first.');
+    addSystemMessage('Please navigate to a YouTube video with subtitles first.');
     return;
   }
-  showNotification('Cloze test coming in Milestone 5!');
-});
+  if (isExtractingVocab) {
+    return;
+  }
+
+  // 切换到 Vocab 模式
+  currentMode = 'vocab';
+  isExtractingVocab = true;
+  vocabList = [];
+
+  // 显示生成中状态
+  showVocabGenerating();
+
+  try {
+    // 获取字幕片段（取前 3 分钟或前 50 条字幕）
+    const cues = currentSubtitleData.cues;
+    const segmentDuration = 180;
+    let vocabTranscriptSegment = getSubtitleSegment(cues, 0, segmentDuration);
+
+    if (vocabTranscriptSegment.length === 0) {
+      vocabTranscriptSegment = cues.slice(0, 50);
+    }
+
+    // 调用 LLM 提取词汇
+    const items = await llmClient.extractVocab(
+      currentSubtitleData.metadata.title,
+      currentSubtitleData.metadata.channelName,
+      vocabTranscriptSegment
+    );
+
+    vocabList = items;
+
+    // 显示词汇 UI
+    renderVocabUI();
+  } catch (error) {
+    console.error('Failed to extract vocabulary:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to extract vocabulary';
+    showVocabError(errorMessage);
+  } finally {
+    isExtractingVocab = false;
+  }
+}
+
+function showVocabGenerating() {
+  if (!chatMessages) return;
+
+  chatMessages.innerHTML = `
+    <div class="vocab-container">
+      <div class="vocab-header">
+        <h3>Vocabulary Mining</h3>
+        <button class="btn-back" id="backToChatFromVocabBtn">← Back to Chat</button>
+      </div>
+      <div class="loading-message">
+        <div class="spinner"></div>
+        <p>Extracting idiomatic expressions...</p>
+        <p style="font-size: 12px; color: #999; margin-top: 8px;">Looking for phrasal verbs, collocations, and natural expressions</p>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('backToChatFromVocabBtn')?.addEventListener('click', backToChat);
+}
+
+function showVocabError(message: string) {
+  if (!chatMessages) return;
+
+  chatMessages.innerHTML = `
+    <div class="vocab-container">
+      <div class="vocab-header">
+        <h3>Vocabulary Mining</h3>
+        <button class="btn-back" id="backToChatFromVocabBtn">← Back to Chat</button>
+      </div>
+      <div class="error-message">
+        <p class="status error">Failed to extract vocabulary</p>
+        <p>${escapeHtml(message)}</p>
+        <button class="btn btn-primary" id="retryVocabBtn" style="margin-top: 12px;">Try Again</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('backToChatFromVocabBtn')?.addEventListener('click', backToChat);
+  document.getElementById('retryVocabBtn')?.addEventListener('click', handleExtractVocab);
+}
+
+function renderVocabUI() {
+  if (!chatMessages || vocabList.length === 0) {
+    showVocabError('No vocabulary items found in this segment.');
+    return;
+  }
+
+  const vocabHtml = vocabList.map((item, index) => {
+    const timestamp = formatTimestamp(item.timestamp);
+
+    return `
+      <div class="vocab-card" data-index="${index}">
+        <div class="vocab-card-header">
+          <span class="vocab-expression">${escapeHtml(item.expression)}</span>
+          <span class="timestamp-link" data-timestamp="${item.timestamp}">
+            ⏱ ${timestamp}
+          </span>
+        </div>
+        <p class="vocab-definition">${escapeHtml(item.definition)}</p>
+        <div class="vocab-context">
+          <span class="context-label">Context:</span>
+          <p class="context-sentence">"${escapeHtml(item.context_sentence)}"</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  chatMessages.innerHTML = `
+    <div class="vocab-container">
+      <div class="vocab-header">
+        <h3>Vocabulary Mining</h3>
+        <button class="btn-back" id="backToChatFromVocabBtn">← Back to Chat</button>
+      </div>
+      <p class="vocab-intro">
+        Found ${vocabList.length} idiomatic expressions. Click the timestamp to hear them in context.
+      </p>
+      <div class="vocab-list">
+        ${vocabHtml}
+      </div>
+      <div class="vocab-actions">
+        <button class="btn btn-primary" id="generateClozeFromVocabBtn">
+          Practice with Fill-in-the-blank
+        </button>
+      </div>
+    </div>
+  `;
+
+  // 绑定事件
+  document.getElementById('backToChatFromVocabBtn')?.addEventListener('click', backToChat);
+  document.getElementById('generateClozeFromVocabBtn')?.addEventListener('click', handleGenerateCloze);
+
+  // 绑定时间戳点击
+  document.querySelectorAll('.vocab-container .timestamp-link').forEach(el => {
+    el.addEventListener('click', handleTimestampClick);
+  });
+}
+
+generateClozeBtn?.addEventListener('click', handleGenerateCloze);
+
+async function handleGenerateCloze() {
+  if (!llmClient) {
+    addSystemMessage('Please configure your API settings first (click the gear icon).');
+    return;
+  }
+  if (!currentSubtitleData) {
+    addSystemMessage('Please navigate to a YouTube video with subtitles first.');
+    return;
+  }
+  if (isGeneratingCloze) {
+    return;
+  }
+
+  // 切换到 Cloze 模式
+  currentMode = 'cloze';
+  isGeneratingCloze = true;
+  currentCloze = null;
+  clozeAnswers = new Map();
+  clozeSubmitted = false;
+
+  // 显示生成中状态
+  showClozeGenerating();
+
+  try {
+    // 获取字幕片段（取前 3 分钟或前 50 条字幕）
+    const cues = currentSubtitleData.cues;
+    const segmentDuration = 180;
+    let clozeTranscriptSegment = getSubtitleSegment(cues, 0, segmentDuration);
+
+    if (clozeTranscriptSegment.length === 0) {
+      clozeTranscriptSegment = cues.slice(0, 50);
+    }
+
+    // 调用 LLM 生成填空
+    const cloze = await llmClient.generateCloze(
+      currentSubtitleData.metadata.title,
+      currentSubtitleData.metadata.channelName,
+      clozeTranscriptSegment
+    );
+
+    currentCloze = cloze;
+
+    // 显示 Cloze UI
+    renderClozeUI();
+  } catch (error) {
+    console.error('Failed to generate cloze:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to generate cloze test';
+    showClozeError(errorMessage);
+  } finally {
+    isGeneratingCloze = false;
+  }
+}
+
+function showClozeGenerating() {
+  if (!chatMessages) return;
+
+  chatMessages.innerHTML = `
+    <div class="cloze-container">
+      <div class="cloze-header">
+        <h3>Fill-in-the-blank</h3>
+        <button class="btn-back" id="backToChatFromClozeBtn">← Back to Chat</button>
+      </div>
+      <div class="loading-message">
+        <div class="spinner"></div>
+        <p>Creating fill-in-the-blank exercise...</p>
+        <p style="font-size: 12px; color: #999; margin-top: 8px;">Selecting key words to test your understanding</p>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('backToChatFromClozeBtn')?.addEventListener('click', backToChat);
+}
+
+function showClozeError(message: string) {
+  if (!chatMessages) return;
+
+  chatMessages.innerHTML = `
+    <div class="cloze-container">
+      <div class="cloze-header">
+        <h3>Fill-in-the-blank</h3>
+        <button class="btn-back" id="backToChatFromClozeBtn">← Back to Chat</button>
+      </div>
+      <div class="error-message">
+        <p class="status error">Failed to generate exercise</p>
+        <p>${escapeHtml(message)}</p>
+        <button class="btn btn-primary" id="retryClozeBtn" style="margin-top: 12px;">Try Again</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('backToChatFromClozeBtn')?.addEventListener('click', backToChat);
+  document.getElementById('retryClozeBtn')?.addEventListener('click', handleGenerateCloze);
+}
+
+function renderClozeUI() {
+  if (!chatMessages || !currentCloze) {
+    showClozeError('Failed to generate cloze test.');
+    return;
+  }
+
+  const timestamp = formatTimestamp(currentCloze.timestamp_start);
+
+  // 将 cloze_text 转换为带输入框的 HTML
+  let clozeHtml = escapeHtml(currentCloze.cloze_text);
+
+  // 替换 (1)____, (2)____ 等为输入框
+  currentCloze.blanks.forEach((_, index) => {
+    const blankPattern = new RegExp(`\\(${index + 1}\\)_+`, 'g');
+    clozeHtml = clozeHtml.replace(
+      blankPattern,
+      `<input type="text" class="cloze-input" data-index="${index}" placeholder="${index + 1}" />`
+    );
+  });
+
+  chatMessages.innerHTML = `
+    <div class="cloze-container">
+      <div class="cloze-header">
+        <h3>Fill-in-the-blank</h3>
+        <button class="btn-back" id="backToChatFromClozeBtn">← Back to Chat</button>
+      </div>
+      <p class="cloze-intro">
+        Fill in the missing words based on what you heard.
+        <span class="timestamp-link" data-timestamp="${currentCloze.timestamp_start}">
+          ⏱ ${timestamp}
+        </span>
+      </p>
+      <div class="cloze-text">
+        ${clozeHtml}
+      </div>
+      <div class="cloze-actions">
+        <button class="btn btn-primary" id="checkClozeBtn">Check Answers</button>
+        <button class="btn btn-secondary" id="showAnswersBtn">Show Answers</button>
+      </div>
+      <div class="cloze-feedback hidden" id="clozeFeedback"></div>
+    </div>
+  `;
+
+  // 绑定事件
+  document.getElementById('backToChatFromClozeBtn')?.addEventListener('click', backToChat);
+  document.getElementById('checkClozeBtn')?.addEventListener('click', handleCheckCloze);
+  document.getElementById('showAnswersBtn')?.addEventListener('click', handleShowClozeAnswers);
+
+  // 绑定时间戳点击
+  document.querySelectorAll('.cloze-container .timestamp-link').forEach(el => {
+    el.addEventListener('click', handleTimestampClick);
+  });
+
+  // 绑定输入框事件
+  document.querySelectorAll('.cloze-input').forEach(input => {
+    input.addEventListener('input', handleClozeInput);
+  });
+}
+
+function handleClozeInput(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const index = parseInt(input.dataset.index || '0');
+  clozeAnswers.set(index, input.value.trim());
+}
+
+function handleCheckCloze() {
+  if (!currentCloze) return;
+
+  const feedbackEl = document.getElementById('clozeFeedback');
+  if (!feedbackEl) return;
+
+  let correctCount = 0;
+  const results: { index: number; correct: boolean; userAnswer: string; correctAnswer: string }[] = [];
+
+  currentCloze.blanks.forEach((correctAnswer, index) => {
+    const userAnswer = clozeAnswers.get(index) || '';
+    const isCorrect = userAnswer.toLowerCase().trim() === correctAnswer.toLowerCase().trim();
+    if (isCorrect) correctCount++;
+    results.push({ index, correct: isCorrect, userAnswer, correctAnswer });
+  });
+
+  // 更新输入框样式
+  document.querySelectorAll('.cloze-input').forEach(input => {
+    const inputEl = input as HTMLInputElement;
+    const index = parseInt(inputEl.dataset.index || '0');
+    const result = results.find(r => r.index === index);
+    if (result) {
+      inputEl.classList.remove('correct', 'incorrect');
+      inputEl.classList.add(result.correct ? 'correct' : 'incorrect');
+    }
+  });
+
+  // 显示反馈
+  const totalBlanks = currentCloze.blanks.length;
+  const percentage = Math.round((correctCount / totalBlanks) * 100);
+
+  let feedbackHtml = `
+    <div class="cloze-result ${correctCount === totalBlanks ? 'perfect' : ''}">
+      <p class="score">Score: ${correctCount}/${totalBlanks} (${percentage}%)</p>
+  `;
+
+  if (correctCount === totalBlanks) {
+    feedbackHtml += `<p class="message">Excellent! You got all of them right!</p>`;
+  } else {
+    const incorrectResults = results.filter(r => !r.correct);
+    feedbackHtml += `
+      <p class="message">Keep practicing! Here are the ones you missed:</p>
+      <ul class="missed-list">
+        ${incorrectResults.map(r => `
+          <li>
+            <span class="blank-num">(${r.index + 1})</span>
+            Your answer: "<span class="user-answer">${escapeHtml(r.userAnswer || '(empty)')}</span>"
+            → Correct: "<span class="correct-answer">${escapeHtml(r.correctAnswer)}</span>"
+          </li>
+        `).join('')}
+      </ul>
+    `;
+  }
+
+  feedbackHtml += `</div>`;
+
+  feedbackEl.innerHTML = feedbackHtml;
+  feedbackEl.classList.remove('hidden');
+
+  clozeSubmitted = true;
+}
+
+function handleShowClozeAnswers() {
+  if (!currentCloze) return;
+
+  // 填入所有正确答案
+  document.querySelectorAll('.cloze-input').forEach(input => {
+    const inputEl = input as HTMLInputElement;
+    const index = parseInt(inputEl.dataset.index || '0');
+    const correctAnswer = currentCloze!.blanks[index];
+    inputEl.value = correctAnswer;
+    inputEl.classList.remove('incorrect');
+    inputEl.classList.add('correct');
+    inputEl.disabled = true;
+  });
+
+  // 显示原文
+  const feedbackEl = document.getElementById('clozeFeedback');
+  if (feedbackEl) {
+    feedbackEl.innerHTML = `
+      <div class="cloze-result">
+        <p class="message">Here are the correct answers. Try listening again and then attempt another exercise!</p>
+        <div class="original-text">
+          <strong>Original text:</strong>
+          <p>${escapeHtml(currentCloze.original_text)}</p>
+        </div>
+        <button class="btn btn-primary" id="newClozeBtn" style="margin-top: 12px;">Generate New Exercise</button>
+      </div>
+    `;
+    feedbackEl.classList.remove('hidden');
+
+    document.getElementById('newClozeBtn')?.addEventListener('click', handleGenerateCloze);
+  }
+
+  clozeSubmitted = true;
+}
 
 // ============ 工具函数 ============
 

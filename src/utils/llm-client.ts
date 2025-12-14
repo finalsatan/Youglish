@@ -11,14 +11,20 @@ import type {
   APIError,
   ComprehensionQuestion,
   ComprehensionQuestionsResponse,
-  AnswerEvaluation
+  AnswerEvaluation,
+  VocabItem,
+  VocabExtractionResponse,
+  ClozeTest,
+  ClozeTestResponse
 } from '../types/llm';
 import {
   buildSystemPrompt,
   GENERATE_QUESTIONS_PROMPT,
   buildGenerateQuestionsPrompt,
   buildEvaluateAnswerPrompt,
-  formatTranscriptForPrompt
+  formatTranscriptForPrompt,
+  EXTRACT_VOCAB_PROMPT,
+  GENERATE_CLOZE_PROMPT
 } from './prompt-templates';
 
 /** 默认请求超时时间 (ms) */
@@ -224,6 +230,56 @@ export class LLMClient {
 
     const response = await this.chat(messages, { temperature: 0.5, maxTokens: 512 });
     return parseJSONResponse<AnswerEvaluation>(response);
+  }
+
+  /**
+   * 提取词汇表达
+   * @param videoTitle 视频标题
+   * @param channelName 频道名称
+   * @param cues 字幕片段
+   */
+  async extractVocab(
+    videoTitle: string,
+    channelName: string,
+    cues: Array<{ start: number; text: string }>
+  ): Promise<VocabItem[]> {
+    const transcriptText = formatTranscriptForPrompt(cues);
+    const systemPrompt = buildSystemPrompt(videoTitle, channelName, transcriptText);
+
+    const messages: ChatMessage[] = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: EXTRACT_VOCAB_PROMPT }
+    ];
+
+    const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1536 });
+    const parsed = parseJSONResponse<VocabExtractionResponse>(response);
+
+    return parsed.vocab_list;
+  }
+
+  /**
+   * 生成填空练习
+   * @param videoTitle 视频标题
+   * @param channelName 频道名称
+   * @param cues 字幕片段
+   */
+  async generateCloze(
+    videoTitle: string,
+    channelName: string,
+    cues: Array<{ start: number; text: string }>
+  ): Promise<ClozeTest> {
+    const transcriptText = formatTranscriptForPrompt(cues);
+    const systemPrompt = buildSystemPrompt(videoTitle, channelName, transcriptText);
+
+    const messages: ChatMessage[] = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: GENERATE_CLOZE_PROMPT }
+    ];
+
+    const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1024 });
+    const parsed = parseJSONResponse<ClozeTestResponse>(response);
+
+    return parsed.cloze;
   }
 }
 
