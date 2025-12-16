@@ -490,9 +490,9 @@ async function sendToLLM(userMessage: string) {
   showTypingIndicator();
 
   try {
-    // 获取当前字幕片段（最多取 50 条用于上下文）
+    // 使用全部字幕
     const transcriptText = formatTranscriptForPrompt(
-      currentSubtitleData.cues.slice(0, 50)
+      currentSubtitleData.cues
     );
 
     // 构建系统提示
@@ -557,14 +557,8 @@ async function handleGenerateQuiz() {
   showQuizGenerating();
 
   try {
-    // 获取字幕片段（取前 3 分钟或前 50 条字幕）
-    const cues = currentSubtitleData.cues;
-    const segmentDuration = 180; // 3 分钟
-    quizTranscriptSegment = getSubtitleSegment(cues, 0, segmentDuration);
-
-    if (quizTranscriptSegment.length === 0) {
-      quizTranscriptSegment = cues.slice(0, 50);
-    }
+    // 使用全部字幕
+    quizTranscriptSegment = currentSubtitleData.cues;
 
     // 调用 LLM 生成问题（传入历史问题以避免重复）
     const questions = await llmClient.generateQuestions(
@@ -925,14 +919,8 @@ async function handleExtractVocab() {
   showVocabGenerating();
 
   try {
-    // 获取字幕片段（取前 3 分钟或前 50 条字幕）
-    const cues = currentSubtitleData.cues;
-    const segmentDuration = 180;
-    let vocabTranscriptSegment = getSubtitleSegment(cues, 0, segmentDuration);
-
-    if (vocabTranscriptSegment.length === 0) {
-      vocabTranscriptSegment = cues.slice(0, 50);
-    }
+    // 使用全部字幕
+    const vocabTranscriptSegment = currentSubtitleData.cues;
 
     // 调用 LLM 提取词汇
     const items = await llmClient.extractVocab(
@@ -1078,14 +1066,8 @@ async function handleGenerateCloze() {
   showClozeGenerating();
 
   try {
-    // 获取字幕片段（取前 3 分钟或前 50 条字幕）
-    const cues = currentSubtitleData.cues;
-    const segmentDuration = 180;
-    let clozeTranscriptSegment = getSubtitleSegment(cues, 0, segmentDuration);
-
-    if (clozeTranscriptSegment.length === 0) {
-      clozeTranscriptSegment = cues.slice(0, 50);
-    }
+    // 使用全部字幕
+    const clozeTranscriptSegment = currentSubtitleData.cues;
 
     // 调用 LLM 生成填空
     const cloze = await llmClient.generateCloze(

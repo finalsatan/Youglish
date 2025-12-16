@@ -91,6 +91,11 @@ export class LLMClient {
       stream: false
     };
 
+    // 打印 LLM 输入
+    console.log('=== LLM Request ===');
+    console.log('Model:', this.config.model);
+    console.log('Messages:', JSON.stringify(messages, null, 2));
+
     // 创建 AbortController 用于超时控制
     this.abortController = new AbortController();
     const timeoutId = setTimeout(() => {
@@ -124,7 +129,13 @@ export class LLMClient {
         throw new Error('No response from AI model');
       }
 
-      return data.choices[0].message.content;
+      const responseContent = data.choices[0].message.content;
+
+      // 打印 LLM 输出
+      console.log('=== LLM Response ===');
+      console.log('Content:', responseContent);
+
+      return responseContent;
     } catch (error) {
       clearTimeout(timeoutId);
 

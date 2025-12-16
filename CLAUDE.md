@@ -93,7 +93,7 @@ All AI features use OpenAI-compatible API format with streaming disabled for sim
 }
 ```
 
-**Token cost control**: Only analyze 3-5 minute segments around current playback position, never analyze entire video.
+**Token handling**: All LLM features (Quiz, Vocab, Cloze, Chat) use the complete video transcript for better context and accuracy. For long videos (>30 min), this increases token consumption but improves generation quality.
 
 **Anti-hallucination**: All prompts include "Strictly based on the provided transcript" constraint and require timestamp references for verification.
 
@@ -115,7 +115,7 @@ All AI responses must return JSON format for parsing.
 - `src/types/youtube.d.ts`: YouTube API types (`SubtitleCue`, `SubtitleTrack`, `VideoMetadata`, `SubtitleData`, `CaptionTrackRaw`, `InnerTubeResponse`)
 - `src/types/llm.ts`: LLM types (`LLMConfig`, `ChatMessage`, `ChatRequest`, `ChatResponse`, `ComprehensionQuestion`, `VocabItem`)
 - `src/utils/subtitle-parser.ts`: Subtitle extraction logic with InnerTube API support
-- `src/utils/llm-client.ts`: OpenAI-compatible API client with timeout and error handling
+- `src/utils/llm-client.ts`: OpenAI-compatible API client with timeout, error handling, and debug logging (prints all LLM requests/responses to console)
 - `src/utils/config-manager.ts`: Chrome storage wrapper for API config
 - `src/utils/prompt-templates.ts`: All prompt templates for English coaching
 
