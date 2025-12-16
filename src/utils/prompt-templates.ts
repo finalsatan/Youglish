@@ -19,24 +19,35 @@ Core Philosophy (Based on Luke's English Podcast methodology):
 5. **Anti-hallucination**: ONLY refer to content that exists in the provided transcript. Never make up quotes or information not present in the transcript.`;
 
 /**
- * 构建带视频上下文的系统提示
+ * 构建系统提示（只包含角色设定和通用指令）
+ * 字幕内容移到 user prompt 中，符合 RAG 最佳实践
  */
-export function buildSystemPrompt(
-  videoTitle: string,
-  channelName: string,
-  transcriptSegment: string
-): string {
+export function buildSystemPrompt(): string {
   return `${GLOBAL_PERSONA_PROMPT}
 
-Current Video Context:
+You will be given a video transcript to analyze. Base all your responses strictly on that transcript. If the user asks about something not in the transcript, politely tell them you can only discuss content from the current video.`;
+}
+
+/**
+ * 构建带视频上下文的 User Prompt
+ * 将视频信息和字幕放在 user prompt 中，提高模型对内容的关注度
+ */
+export function buildUserPromptWithContext(
+  videoTitle: string,
+  channelName: string,
+  transcript: string,
+  taskPrompt: string
+): string {
+  return `**Video Context**:
 - Title: ${videoTitle}
 - Channel: ${channelName}
-- Transcript Segment:
+
+**Transcript**:
 """
-${transcriptSegment}
+${transcript}
 """
 
-Remember: Base all your responses strictly on the transcript above. If the user asks about something not in the transcript, politely tell them you can only discuss content from the current video segment.`;
+${taskPrompt}`;
 }
 
 /**
@@ -213,11 +224,12 @@ export const GENERATE_CLOZE_PROMPT = `**Task**: Create a "Fill-in-the-blank" exe
 
 /**
  * 自由聊天时的提示（当用户提问关于视频内容时）
+ * 视频上下文通过 buildUserPromptWithContext 传入
  */
 export function buildChatPrompt(userMessage: string): string {
-  return `The user asks: "${userMessage}"
+  return `**User Question**: "${userMessage}"
 
-Please respond based on the video transcript provided in the system prompt. Remember to:
+Please respond based on the video transcript provided above. Remember to:
 1. Be helpful and encouraging
 2. Reference specific parts of the transcript when relevant
 3. If the user asks about vocabulary, explain it in context

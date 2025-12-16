@@ -19,6 +19,7 @@ import type {
 } from '../types/llm';
 import {
   buildSystemPrompt,
+  buildUserPromptWithContext,
   GENERATE_QUESTIONS_PROMPT,
   buildGenerateQuestionsPrompt,
   buildEvaluateAnswerPrompt,
@@ -197,12 +198,20 @@ export class LLMClient {
     previousQuestions: string[] = []
   ): Promise<ComprehensionQuestion[]> {
     const transcriptText = formatTranscriptForPrompt(cues);
-    const systemPrompt = buildSystemPrompt(videoTitle, channelName, transcriptText);
+    const systemPrompt = buildSystemPrompt();
 
-    // 根据是否有历史问题选择不同的 prompt
-    const userPrompt = previousQuestions.length > 0
+    // 根据是否有历史问题选择不同的 task prompt
+    const taskPrompt = previousQuestions.length > 0
       ? buildGenerateQuestionsPrompt(previousQuestions)
       : GENERATE_QUESTIONS_PROMPT;
+
+    // 将视频上下文和任务放在 user prompt 中
+    const userPrompt = buildUserPromptWithContext(
+      videoTitle,
+      channelName,
+      transcriptText,
+      taskPrompt
+    );
 
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
@@ -255,11 +264,19 @@ export class LLMClient {
     cues: Array<{ start: number; text: string }>
   ): Promise<VocabItem[]> {
     const transcriptText = formatTranscriptForPrompt(cues);
-    const systemPrompt = buildSystemPrompt(videoTitle, channelName, transcriptText);
+    const systemPrompt = buildSystemPrompt();
+
+    // 将视频上下文和任务放在 user prompt 中
+    const userPrompt = buildUserPromptWithContext(
+      videoTitle,
+      channelName,
+      transcriptText,
+      EXTRACT_VOCAB_PROMPT
+    );
 
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
-      { role: 'user', content: EXTRACT_VOCAB_PROMPT }
+      { role: 'user', content: userPrompt }
     ];
 
     const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1536 });
@@ -280,11 +297,19 @@ export class LLMClient {
     cues: Array<{ start: number; text: string }>
   ): Promise<ClozeTest> {
     const transcriptText = formatTranscriptForPrompt(cues);
-    const systemPrompt = buildSystemPrompt(videoTitle, channelName, transcriptText);
+    const systemPrompt = buildSystemPrompt();
+
+    // 将视频上下文和任务放在 user prompt 中
+    const userPrompt = buildUserPromptWithContext(
+      videoTitle,
+      channelName,
+      transcriptText,
+      GENERATE_CLOZE_PROMPT
+    );
 
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
-      { role: 'user', content: GENERATE_CLOZE_PROMPT }
+      { role: 'user', content: userPrompt }
     ];
 
     const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1024 });

@@ -15,6 +15,7 @@ import { LLMClient, createLLMClient } from '../utils/llm-client';
 import { saveConfig, getConfig, isConfigured } from '../utils/config-manager';
 import {
   buildSystemPrompt,
+  buildUserPromptWithContext,
   buildChatPrompt,
   formatTranscriptForPrompt,
   NO_TRANSCRIPT_PROMPT
@@ -495,18 +496,22 @@ async function sendToLLM(userMessage: string) {
       currentSubtitleData.cues
     );
 
-    // 构建系统提示
-    const systemPrompt = buildSystemPrompt(
+    // 构建系统提示（只包含角色设定）
+    const systemPrompt = buildSystemPrompt();
+
+    // 构建 user prompt（包含视频上下文 + 用户消息）
+    const userPromptWithContext = buildUserPromptWithContext(
       currentSubtitleData.metadata.title,
       currentSubtitleData.metadata.channelName,
-      transcriptText
+      transcriptText,
+      buildChatPrompt(userMessage)
     );
 
     // 构建消息
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
       ...chatHistory.slice(-10), // 保留最近 10 条对话历史
-      { role: 'user', content: buildChatPrompt(userMessage) }
+      { role: 'user', content: userPromptWithContext }
     ];
 
     // 发送请求

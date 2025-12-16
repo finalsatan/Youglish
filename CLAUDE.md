@@ -218,12 +218,17 @@ When user switches videos, the extension provides smooth transition with loading
 
 ### Prompt Templates (`src/utils/prompt-templates.ts`)
 - `GLOBAL_PERSONA_PROMPT`: English coach persona based on Luke's methodology
-- `buildSystemPrompt()`: Combines persona with video context
+- `buildSystemPrompt()`: Returns persona + general instructions only (no video context)
+- `buildUserPromptWithContext()`: Combines video context + transcript + task prompt (RAG best practice)
 - `GENERATE_QUESTIONS_PROMPT`: Creates comprehension quiz (gist/detail/tone)
 - `buildGenerateQuestionsPrompt()`: Creates quiz with history to avoid duplicates
 - `buildEvaluateAnswerPrompt()`: Progressive hint system for wrong answers
 - `EXTRACT_VOCAB_PROMPT`: Identifies idiomatic expressions
 - `GENERATE_CLOZE_PROMPT`: Creates fill-in-the-blank exercises
+
+**Prompt Structure (RAG Best Practice)**:
+- System Prompt: Persona + general instructions only
+- User Prompt: Video context + transcript + specific task
 
 ### Chat UI Features
 - Message bubbles with user/assistant distinction
