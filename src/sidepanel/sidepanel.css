@@ -1356,3 +1356,78 @@ body {
   color: var(--text-secondary);
   margin: 0;
 }
+
+/* ============ Subtitles Container ============ */
+.subtitles-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.subtitles-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.subtitles-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.subtitles-info {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.subtitles-info p {
+  margin: 0;
+}
+
+.subtitles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
+}
+
+.subtitle-line {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  border: 1px solid transparent;
+  transition: all 0.15s;
+}
+
+.subtitle-line:hover {
+  background: var(--bg-primary);
+  border-color: var(--border-color);
+}
+
+.subtitle-line .timestamp-link {
+  color: var(--primary-color);
+  cursor: pointer;
+  font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+  font-size: 12px;
+  min-width: 45px;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.subtitle-line .timestamp-link:hover {
+  text-decoration: underline;
+}
+
+.subtitle-text {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}

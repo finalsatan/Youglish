@@ -55,7 +55,7 @@ let isGeneratingQuiz = false;
 let quizTranscriptSegment: SubtitleCue[] = [];
 
 /** 当前显示模式：'chat' 或 'quiz' */
-let currentMode: 'chat' | 'quiz' | 'vocab' | 'cloze' = 'chat';
+let currentMode: 'chat' | 'quiz' | 'vocab' | 'cloze' | 'subtitles' = 'chat';
 
 /** 历史问题列表（用于避免生成重复问题） */
 let previousQuestionTexts: string[] = [];
@@ -116,6 +116,7 @@ const sendBtn = document.getElementById('sendBtn') as HTMLButtonElement;
 const generateQuizBtn = document.getElementById('generateQuizBtn') as HTMLButtonElement;
 const extractVocabBtn = document.getElementById('extractVocabBtn') as HTMLButtonElement;
 const generateClozeBtn = document.getElementById('generateClozeBtn') as HTMLButtonElement;
+const viewSubtitlesBtn = document.getElementById('viewSubtitlesBtn') as HTMLButtonElement;
 
 // ============ 初始化 ============
 
@@ -367,8 +368,6 @@ function showLoadingInChat() {
 function showWelcomeMessage(data: SubtitleData) {
   if (!chatMessages) return;
 
-  const previewCues = data.cues.slice(0, 3);
-
   chatMessages.innerHTML = `
     <div class="chat-message assistant">
       <p>Hi! I've loaded the subtitles for "<strong>${escapeHtml(data.metadata.title)}</strong>".</p>
@@ -377,14 +376,9 @@ function showWelcomeMessage(data: SubtitleData) {
         <li><strong>Quiz</strong> - Test your comprehension</li>
         <li><strong>Vocab</strong> - Extract idiomatic expressions</li>
         <li><strong>Cloze</strong> - Fill-in-the-blank exercises</li>
+        <li><strong>Subs</strong> - View all subtitles</li>
         <li>Or just ask me questions about the content!</li>
       </ul>
-      ${previewCues.length > 0 ? `
-        <p style="margin-top: 12px; font-size: 12px; color: #666;">Preview:</p>
-        <div style="background: #f5f5f5; padding: 8px; border-radius: 4px; font-size: 12px; margin-top: 4px;">
-          ${previewCues.map(cue => `[${formatTimestamp(cue.start)}] ${escapeHtml(cue.text)}`).join('<br>')}
-        </div>
-      ` : ''}
     </div>
   `;
 
@@ -1058,6 +1052,7 @@ function renderVocabUI() {
 }
 
 generateClozeBtn?.addEventListener('click', handleGenerateCloze);
+viewSubtitlesBtn?.addEventListener('click', handleViewSubtitles);
 
 async function handleGenerateCloze() {
   if (!llmClient) {
@@ -1313,6 +1308,57 @@ function handleShowClozeAnswers() {
   }
 
   clozeSubmitted = true;
+}
+
+// ============ Subtitles View 功能 ============
+
+function handleViewSubtitles() {
+  if (!currentSubtitleData) {
+    addSystemMessage('Please navigate to a YouTube video with subtitles first.');
+    return;
+  }
+
+  currentMode = 'subtitles';
+  renderSubtitlesView();
+}
+
+function renderSubtitlesView() {
+  if (!chatMessages || !currentSubtitleData) return;
+
+  const cues = currentSubtitleData.cues;
+
+  const subtitlesHtml = cues.map(cue => {
+    const timestamp = formatTimestamp(cue.start);
+    return `
+      <div class="subtitle-line">
+        <span class="timestamp-link" data-timestamp="${cue.start}">${timestamp}</span>
+        <span class="subtitle-text">${escapeHtml(cue.text)}</span>
+      </div>
+    `;
+  }).join('');
+
+  chatMessages.innerHTML = `
+    <div class="subtitles-container">
+      <div class="subtitles-header">
+        <h3>All Subtitles</h3>
+        <button class="btn-back" id="backToChatFromSubsBtn">← Back to Chat</button>
+      </div>
+      <div class="subtitles-info">
+        <p>${cues.length} subtitle lines</p>
+      </div>
+      <div class="subtitles-list">
+        ${subtitlesHtml}
+      </div>
+    </div>
+  `;
+
+  // 绑定返回按钮
+  document.getElementById('backToChatFromSubsBtn')?.addEventListener('click', backToChat);
+
+  // 绑定时间戳点击
+  document.querySelectorAll('.subtitles-container .timestamp-link').forEach(el => {
+    el.addEventListener('click', handleTimestampClick);
+  });
 }
 
 // ============ 工具函数 ============

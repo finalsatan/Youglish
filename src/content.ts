@@ -96,6 +96,11 @@ async function initializeVideoPage() {
 
 // Initialize when on video page
 if (isVideoPage()) {
+  // 立即通知 Side Panel 视频正在加载，显示加载状态
+  chrome.runtime.sendMessage({
+    type: 'VIDEO_CHANGED',
+    videoId: getVideoId()
+  });
   initializeVideoPage();
 }
 

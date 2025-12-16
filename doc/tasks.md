@@ -370,6 +370,20 @@ _暂无_
 
 ## 更新日志
 
+### 2025-12-16
+- ✅ **新增字幕查看功能**
+- ✅ 在 `sidepanel/index.html` 添加 "Subs" 按钮
+- ✅ 在 `sidepanel.ts` 实现字幕查看功能
+  - ✅ `handleViewSubtitles()` 处理函数
+  - ✅ `renderSubtitlesView()` 渲染完整字幕列表
+  - ✅ 每行显示时间戳和字幕文本
+  - ✅ 点击时间戳跳转到视频对应位置
+- ✅ 在 `sidepanel.css` 添加字幕视图样式
+- ✅ 移除欢迎消息中的 Preview 区域（改用 Subs 按钮查看）
+- ✅ **修复页面刷新时的加载状态**
+- ✅ 在 `content.ts` 页面加载时发送 `VIDEO_CHANGED` 消息
+  - ✅ 页面刷新时也显示 "Extracting subtitles..." 加载状态
+
 ### 2025-12-14
 - ✅ **完成 Milestone 5: 词汇挖掘功能**
 - ✅ 在 `llm-client.ts` 实现 `extractVocab()` 方法
