@@ -101,7 +101,7 @@ export interface ComprehensionQuestion {
   id: number;
   type: QuestionType;
   text: string;
-  timestamp_start: number;
+  timestamp_start: string;
 }
 
 /**
@@ -118,7 +118,7 @@ export interface VocabItem {
   expression: string;
   context_sentence: string;
   definition: string;
-  timestamp: number;
+  timestamp: string;
 }
 
 /**
@@ -135,7 +135,7 @@ export interface ClozeTest {
   original_text: string;
   cloze_text: string;
   blanks: string[];
-  timestamp_start: number;
+  timestamp_start: string;
 }
 
 /**

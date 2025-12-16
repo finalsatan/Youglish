@@ -124,7 +124,7 @@ Transcript Segment: {{transcript_chunk}}
       "id": 1,
       "type": "gist",
       "text": "What is the main reason the speaker decided to quit his job?",
-      "timestamp_start": 245 // seconds
+      "timestamp_start": "4:05"
     }
     // ... others
   ]
@@ -169,7 +169,7 @@ Transcript Segment: {{transcript_chunk}}
       "expression": "fly by the seat of your pants",
       "context_sentence": "I didn't have a plan, so I just had to fly by the seat of my pants.",
       "definition": "To do something without a plan, improvising as you go.",
-      "timestamp": 120
+      "timestamp": "2:00"
     }
   ]
 }

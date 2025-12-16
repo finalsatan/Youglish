@@ -140,7 +140,7 @@ youglish/
            "id": 1,
            "type": "gist|detail|tone",
            "text": "问题内容",
-           "timestamp_start": 245
+           "timestamp_start": "4:05"
          }
        ]
      }
@@ -178,7 +178,7 @@ youglish/
            "expression": "fly by the seat of your pants",
            "context_sentence": "...",
            "definition": "...",
-           "timestamp": 120
+           "timestamp": "2:00"
          }
        ]
      }

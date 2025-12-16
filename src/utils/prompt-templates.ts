@@ -60,7 +60,7 @@ export const GENERATE_QUESTIONS_PROMPT = `**Task**: Create a mini-quiz based *st
    - Question 1: Focus on the "Gist" (Main idea of the segment).
    - Question 2: Focus on "Specific Detail" (Facts, numbers, names, specific things mentioned).
    - Question 3: Focus on "Tone/Attitude" (How does the speaker feel? What's their opinion?).
-2. For each question, identify the exact timestamp (in seconds) in the transcript where the answer can be found.
+2. For each question, identify the exact timestamp in mm:ss format (e.g., "2:30") in the transcript where the answer can be found.
 3. Questions should be challenging but fair for a B1-B2 learner.
 4. DO NOT include the answer in the question.
 
@@ -71,19 +71,19 @@ export const GENERATE_QUESTIONS_PROMPT = `**Task**: Create a mini-quiz based *st
       "id": 1,
       "type": "gist",
       "text": "What is the main topic the speaker is discussing in this segment?",
-      "timestamp_start": 120
+      "timestamp_start": "2:00"
     },
     {
       "id": 2,
       "type": "detail",
       "text": "What specific example does the speaker mention to illustrate their point?",
-      "timestamp_start": 145
+      "timestamp_start": "2:25"
     },
     {
       "id": 3,
       "type": "tone",
       "text": "How does the speaker seem to feel about this topic?",
-      "timestamp_start": 160
+      "timestamp_start": "2:40"
     }
   ]
 }`;
@@ -100,7 +100,7 @@ export function buildGenerateQuestionsPrompt(previousQuestions: string[]): strin
    - Question 1: Focus on the "Gist" (Main idea of the segment).
    - Question 2: Focus on "Specific Detail" (Facts, numbers, names, specific things mentioned).
    - Question 3: Focus on "Tone/Attitude" (How does the speaker feel? What's their opinion?).
-2. For each question, identify the exact timestamp (in seconds) in the transcript where the answer can be found.
+2. For each question, identify the exact timestamp in mm:ss format (e.g., "2:30") in the transcript where the answer can be found.
 3. Questions should be challenging but fair for a B1-B2 learner.
 4. DO NOT include the answer in the question.
 5. Questions MUST be DIFFERENT from any previously asked questions.`;
@@ -121,19 +121,19 @@ ${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
       "id": 1,
       "type": "gist",
       "text": "What is the main topic the speaker is discussing in this segment?",
-      "timestamp_start": 120
+      "timestamp_start": "2:00"
     },
     {
       "id": 2,
       "type": "detail",
       "text": "What specific example does the speaker mention to illustrate their point?",
-      "timestamp_start": 145
+      "timestamp_start": "2:25"
     },
     {
       "id": 3,
       "type": "tone",
       "text": "How does the speaker seem to feel about this topic?",
-      "timestamp_start": 160
+      "timestamp_start": "2:40"
     }
   ]
 }`;
@@ -196,7 +196,7 @@ export const EXTRACT_VOCAB_PROMPT = `**Task**: Identify "Natural-Sounding Expres
       "expression": "fly by the seat of your pants",
       "context_sentence": "I didn't have a plan, so I just had to fly by the seat of my pants.",
       "definition": "To do something without a plan, improvising as you go.",
-      "timestamp": 120
+      "timestamp": "2:00"
     }
   ]
 }`;
@@ -218,7 +218,7 @@ export const GENERATE_CLOZE_PROMPT = `**Task**: Create a "Fill-in-the-blank" exe
     "original_text": "The full original paragraph from transcript",
     "cloze_text": "The paragraph with (1)____, (2)____, etc.",
     "blanks": ["word1", "word2", "word3"],
-    "timestamp_start": 120
+    "timestamp_start": "2:00"
   }
 }`;
 

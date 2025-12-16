@@ -648,7 +648,7 @@ function renderQuizUI() {
   const questionsHtml = quizQuestions.map(question => {
     const answer = quizAnswers.get(question.id);
     const typeLabel = getQuestionTypeLabel(question.type);
-    const timestamp = formatTimestamp(question.timestamp_start);
+    const timestamp = question.timestamp_start;
 
     return `
       <div class="quiz-card" data-question-id="${question.id}">
@@ -724,7 +724,7 @@ function backToChat() {
 
 function handleTimestampClick(event: Event) {
   const target = event.currentTarget as HTMLElement;
-  const timestamp = parseFloat(target.dataset.timestamp || '0');
+  const timestamp = parseTimestamp(target.dataset.timestamp || '0:00');
 
   // 发送跳转消息到 content script
   chrome.runtime.sendMessage({
@@ -732,7 +732,7 @@ function handleTimestampClick(event: Event) {
     timestamp: timestamp
   }, (response) => {
     if (response?.success) {
-      showNotification(`Jumped to ${formatTimestamp(timestamp)}`);
+      showNotification(`Jumped to ${target.dataset.timestamp}`);
     } else {
       console.error('Failed to seek:', response?.error);
     }
@@ -768,9 +768,10 @@ async function handleSubmitAnswer(event: Event) {
 
   try {
     // 获取相关字幕片段
+    const timestampSeconds = parseTimestamp(question.timestamp_start);
     const relevantCues = getSubtitleSegment(
       quizTranscriptSegment,
-      question.timestamp_start - 30,
+      timestampSeconds - 30,
       60
     );
     const relevantTranscript = formatTranscriptForPrompt(relevantCues, false);
@@ -995,7 +996,7 @@ function renderVocabUI() {
   }
 
   const vocabHtml = vocabList.map((item, index) => {
-    const timestamp = formatTimestamp(item.timestamp);
+    const timestamp = item.timestamp;
 
     return `
       <div class="vocab-card" data-index="${index}">
@@ -1141,7 +1142,7 @@ function renderClozeUI() {
     return;
   }
 
-  const timestamp = formatTimestamp(currentCloze.timestamp_start);
+  const timestamp = currentCloze.timestamp_start;
 
   // 将 cloze_text 转换为带输入框的 HTML
   let clozeHtml = escapeHtml(currentCloze.cloze_text);
@@ -1365,6 +1366,17 @@ function formatTimestamp(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
   return `${minutes}:${secs.toString().padStart(2, '0')}`;
+}
+
+function parseTimestamp(mmss: string): number {
+  const parts = mmss.split(':');
+  if (parts.length === 2) {
+    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+  } else if (parts.length === 3) {
+    // HH:MM:SS 格式
+    return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + parseInt(parts[2]);
+  }
+  return 0;
 }
 
 function escapeHtml(text: string): string {
