@@ -221,7 +221,8 @@ export class LLMClient {
     const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1024 });
     const parsed = parseJSONResponse<ComprehensionQuestionsResponse>(response);
 
-    return parsed.questions;
+    // 规范化数据（向后兼容处理）
+    return parsed.questions.map(normalizeQuestion);
   }
 
   /**
@@ -282,7 +283,8 @@ export class LLMClient {
     const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1536 });
     const parsed = parseJSONResponse<VocabExtractionResponse>(response);
 
-    return parsed.vocab_list;
+    // 规范化数据（向后兼容处理）
+    return parsed.vocab_list.map(normalizeVocabItem);
   }
 
   /**
@@ -315,7 +317,8 @@ export class LLMClient {
     const response = await this.chat(messages, { temperature: 0.7, maxTokens: 1024 });
     const parsed = parseJSONResponse<ClozeTestResponse>(response);
 
-    return parsed.cloze;
+    // 规范化数据（向后兼容处理）
+    return normalizeCloze(parsed.cloze);
   }
 }
 
@@ -351,4 +354,49 @@ export function parseJSONResponse<T>(text: string): T {
     }
     throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
+}
+
+/**
+ * 规范化 Quiz 问题数据（向后兼容处理）
+ * 如果 LLM 返回旧格式，补充默认值
+ */
+function normalizeQuestion(q: Partial<ComprehensionQuestion>): ComprehensionQuestion {
+  return {
+    id: q.id ?? 0,
+    type: q.type ?? 'detail',
+    text: q.text ?? '',
+    timestamp_start: q.timestamp_start ?? '0:00',
+    timestamp_end: q.timestamp_end ?? q.timestamp_start ?? '0:00',
+    explanation: q.explanation ?? ''
+  };
+}
+
+/**
+ * 规范化 Vocab 条目数据（向后兼容处理）
+ */
+function normalizeVocabItem(item: Partial<VocabItem>): VocabItem {
+  const timestamp = item.timestamp ?? '0:00';
+  return {
+    expression: item.expression ?? '',
+    context_sentence: item.context_sentence ?? '',
+    definition: item.definition ?? '',
+    timestamp: timestamp,
+    timestamp_end: item.timestamp_end ?? timestamp,
+    explanation: item.explanation ?? ''
+  };
+}
+
+/**
+ * 规范化 Cloze 数据（向后兼容处理）
+ */
+function normalizeCloze(cloze: Partial<ClozeTest>): ClozeTest {
+  const timestamp_start = cloze.timestamp_start ?? '0:00';
+  return {
+    original_text: cloze.original_text ?? '',
+    cloze_text: cloze.cloze_text ?? '',
+    blanks: cloze.blanks ?? [],
+    timestamp_start: timestamp_start,
+    timestamp_end: cloze.timestamp_end ?? timestamp_start,
+    explanation: cloze.explanation ?? ''
+  };
 }

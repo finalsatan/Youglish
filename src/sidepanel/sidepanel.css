@@ -1053,11 +1053,54 @@ body {
   padding: 4px 8px;
   border-radius: 4px;
   transition: background-color 0.2s;
+  white-space: nowrap;
 }
 
 .timestamp-link:hover {
   background-color: var(--bg-primary);
   text-decoration: none;
+}
+
+/* ============ Explanation Section ============ */
+.explanation-section,
+.vocab-explanation,
+.cloze-explanation {
+  margin-top: 12px;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.explanation-section.hidden,
+.vocab-explanation.hidden,
+.cloze-explanation.hidden {
+  display: none;
+}
+
+.explanation-content {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #f0f7ff 0%, #e8f4f8 100%);
+  border-radius: 8px;
+  border-left: 3px solid var(--primary-color);
+}
+
+.explanation-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.explanation-content p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Vocab explanation specific */
+.vocab-explanation {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-color);
 }
 
 /* Quiz Complete Section */

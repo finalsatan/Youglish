@@ -648,14 +648,17 @@ function renderQuizUI() {
   const questionsHtml = quizQuestions.map(question => {
     const answer = quizAnswers.get(question.id);
     const typeLabel = getQuestionTypeLabel(question.type);
-    const timestamp = question.timestamp_start;
+    // 显示时间范围
+    const timestampDisplay = question.timestamp_end && question.timestamp_end !== question.timestamp_start
+      ? `${question.timestamp_start} - ${question.timestamp_end}`
+      : question.timestamp_start;
 
     return `
       <div class="quiz-card" data-question-id="${question.id}">
         <div class="quiz-card-header">
           <span class="quiz-type quiz-type-${question.type}">${typeLabel}</span>
           <span class="timestamp-link" data-timestamp="${question.timestamp_start}">
-            ⏱ ${timestamp}
+            ⏱ ${timestampDisplay}
           </span>
         </div>
         <p class="quiz-question">${escapeHtml(question.text)}</p>
@@ -671,6 +674,14 @@ function renderQuizUI() {
           </button>
         </div>
         <div class="feedback-section hidden" id="feedback-section-${question.id}"></div>
+        <div class="explanation-section hidden" id="explanation-section-${question.id}">
+          ${question.explanation ? `
+          <div class="explanation-content">
+            <span class="explanation-icon">💡</span>
+            <p>${escapeHtml(question.explanation)}</p>
+          </div>
+          ` : ''}
+        </div>
       </div>
     `;
   }).join('');
@@ -840,9 +851,14 @@ function showAnswerFeedback(questionId: number, evaluation: AnswerEvaluation) {
   feedbackSection.innerHTML = feedbackHtml;
   feedbackSection.classList.remove('hidden');
 
-  // 如果答案正确或已显示正确答案，隐藏输入区域
+  // 如果答案正确或已显示正确答案，隐藏输入区域并显示解释
   if (evaluation.is_correct || evaluation.correct_answer) {
     answerSection?.classList.add('hidden');
+    // 显示 explanation
+    const explanationSection = document.getElementById(`explanation-section-${questionId}`);
+    if (explanationSection) {
+      explanationSection.classList.remove('hidden');
+    }
   }
 
   // 检查是否所有问题都已完成，显示"再来 3 个问题"按钮
@@ -996,14 +1012,17 @@ function renderVocabUI() {
   }
 
   const vocabHtml = vocabList.map((item, index) => {
-    const timestamp = item.timestamp;
+    // 显示时间范围
+    const timestampDisplay = item.timestamp_end && item.timestamp_end !== item.timestamp
+      ? `${item.timestamp} - ${item.timestamp_end}`
+      : item.timestamp;
 
     return `
       <div class="vocab-card" data-index="${index}">
         <div class="vocab-card-header">
           <span class="vocab-expression">${escapeHtml(item.expression)}</span>
           <span class="timestamp-link" data-timestamp="${item.timestamp}">
-            ⏱ ${timestamp}
+            ⏱ ${timestampDisplay}
           </span>
         </div>
         <p class="vocab-definition">${escapeHtml(item.definition)}</p>
@@ -1011,6 +1030,14 @@ function renderVocabUI() {
           <span class="context-label">Context:</span>
           <p class="context-sentence">"${escapeHtml(item.context_sentence)}"</p>
         </div>
+        ${item.explanation ? `
+        <div class="vocab-explanation">
+          <div class="explanation-content">
+            <span class="explanation-icon">💡</span>
+            <p>${escapeHtml(item.explanation)}</p>
+          </div>
+        </div>
+        ` : ''}
       </div>
     `;
   }).join('');
@@ -1142,7 +1169,10 @@ function renderClozeUI() {
     return;
   }
 
-  const timestamp = currentCloze.timestamp_start;
+  // 显示时间范围
+  const timestampDisplay = currentCloze.timestamp_end && currentCloze.timestamp_end !== currentCloze.timestamp_start
+    ? `${currentCloze.timestamp_start} - ${currentCloze.timestamp_end}`
+    : currentCloze.timestamp_start;
 
   // 将 cloze_text 转换为带输入框的 HTML
   let clozeHtml = escapeHtml(currentCloze.cloze_text);
@@ -1165,7 +1195,7 @@ function renderClozeUI() {
       <p class="cloze-intro">
         Fill in the missing words based on what you heard.
         <span class="timestamp-link" data-timestamp="${currentCloze.timestamp_start}">
-          ⏱ ${timestamp}
+          ⏱ ${timestampDisplay}
         </span>
       </p>
       <div class="cloze-text">
@@ -1176,6 +1206,14 @@ function renderClozeUI() {
         <button class="btn btn-secondary" id="showAnswersBtn">Show Answers</button>
       </div>
       <div class="cloze-feedback hidden" id="clozeFeedback"></div>
+      <div class="cloze-explanation hidden" id="clozeExplanation">
+        ${currentCloze.explanation ? `
+        <div class="explanation-content">
+          <span class="explanation-icon">💡</span>
+          <p>${escapeHtml(currentCloze.explanation)}</p>
+        </div>
+        ` : ''}
+      </div>
     </div>
   `;
 
@@ -1239,6 +1277,11 @@ function handleCheckCloze() {
 
   if (correctCount === totalBlanks) {
     feedbackHtml += `<p class="message">Excellent! You got all of them right!</p>`;
+    // 显示 explanation
+    const explanationEl = document.getElementById('clozeExplanation');
+    if (explanationEl) {
+      explanationEl.classList.remove('hidden');
+    }
   } else {
     const incorrectResults = results.filter(r => !r.correct);
     feedbackHtml += `
@@ -1293,6 +1336,12 @@ function handleShowClozeAnswers() {
     feedbackEl.classList.remove('hidden');
 
     document.getElementById('newClozeBtn')?.addEventListener('click', handleGenerateCloze);
+  }
+
+  // 显示 explanation
+  const explanationEl = document.getElementById('clozeExplanation');
+  if (explanationEl) {
+    explanationEl.classList.remove('hidden');
   }
 
   clozeSubmitted = true;

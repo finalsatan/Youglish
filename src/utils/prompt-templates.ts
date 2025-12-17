@@ -60,9 +60,12 @@ export const GENERATE_QUESTIONS_PROMPT = `**Task**: Create a mini-quiz based *st
    - Question 1: Focus on the "Gist" (Main idea of the segment).
    - Question 2: Focus on "Specific Detail" (Facts, numbers, names, specific things mentioned).
    - Question 3: Focus on "Tone/Attitude" (How does the speaker feel? What's their opinion?).
-2. For each question, identify the exact timestamp in mm:ss format (e.g., "2:30") in the transcript where the answer can be found.
-3. Questions should be challenging but fair for a B1-B2 learner.
-4. DO NOT include the answer in the question.
+2. For each question, identify the EXACT time range in mm:ss format where the answer can be found:
+   - timestamp_start: When the relevant content begins
+   - timestamp_end: When the relevant content ends
+3. For each question, provide an "explanation" field explaining WHY this segment contains the answer.
+4. Questions should be challenging but fair for a B1-B2 learner.
+5. DO NOT include the answer in the question.
 
 **Output format**: Return ONLY valid JSON, no other text.
 {
@@ -71,19 +74,25 @@ export const GENERATE_QUESTIONS_PROMPT = `**Task**: Create a mini-quiz based *st
       "id": 1,
       "type": "gist",
       "text": "What is the main topic the speaker is discussing in this segment?",
-      "timestamp_start": "2:00"
+      "timestamp_start": "2:00",
+      "timestamp_end": "2:30",
+      "explanation": "The speaker introduces the main theme and gives an overview in this section."
     },
     {
       "id": 2,
       "type": "detail",
       "text": "What specific example does the speaker mention to illustrate their point?",
-      "timestamp_start": "2:25"
+      "timestamp_start": "2:25",
+      "timestamp_end": "2:45",
+      "explanation": "The speaker provides a concrete example here to support their argument."
     },
     {
       "id": 3,
       "type": "tone",
       "text": "How does the speaker seem to feel about this topic?",
-      "timestamp_start": "2:40"
+      "timestamp_start": "2:40",
+      "timestamp_end": "3:00",
+      "explanation": "The speaker's emotional tone and personal opinion are clearly expressed here."
     }
   ]
 }`;
@@ -100,10 +109,13 @@ export function buildGenerateQuestionsPrompt(previousQuestions: string[]): strin
    - Question 1: Focus on the "Gist" (Main idea of the segment).
    - Question 2: Focus on "Specific Detail" (Facts, numbers, names, specific things mentioned).
    - Question 3: Focus on "Tone/Attitude" (How does the speaker feel? What's their opinion?).
-2. For each question, identify the exact timestamp in mm:ss format (e.g., "2:30") in the transcript where the answer can be found.
-3. Questions should be challenging but fair for a B1-B2 learner.
-4. DO NOT include the answer in the question.
-5. Questions MUST be DIFFERENT from any previously asked questions.`;
+2. For each question, identify the EXACT time range in mm:ss format where the answer can be found:
+   - timestamp_start: When the relevant content begins
+   - timestamp_end: When the relevant content ends
+3. For each question, provide an "explanation" field explaining WHY this segment contains the answer.
+4. Questions should be challenging but fair for a B1-B2 learner.
+5. DO NOT include the answer in the question.
+6. Questions MUST be DIFFERENT from any previously asked questions.`;
 
   const previousQuestionsSection = previousQuestions.length > 0
     ? `
@@ -121,19 +133,25 @@ ${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
       "id": 1,
       "type": "gist",
       "text": "What is the main topic the speaker is discussing in this segment?",
-      "timestamp_start": "2:00"
+      "timestamp_start": "2:00",
+      "timestamp_end": "2:30",
+      "explanation": "The speaker introduces the main theme and gives an overview in this section."
     },
     {
       "id": 2,
       "type": "detail",
       "text": "What specific example does the speaker mention to illustrate their point?",
-      "timestamp_start": "2:25"
+      "timestamp_start": "2:25",
+      "timestamp_end": "2:45",
+      "explanation": "The speaker provides a concrete example here to support their argument."
     },
     {
       "id": 3,
       "type": "tone",
       "text": "How does the speaker seem to feel about this topic?",
-      "timestamp_start": "2:40"
+      "timestamp_start": "2:40",
+      "timestamp_end": "3:00",
+      "explanation": "The speaker's emotional tone and personal opinion are clearly expressed here."
     }
   ]
 }`;
@@ -187,7 +205,10 @@ export const EXTRACT_VOCAB_PROMPT = `**Task**: Identify "Natural-Sounding Expres
 1. Find 5-8 expressions/idioms/phrasal verbs that are natural to native speakers but might be challenging for a B1-B2 learner.
 2. Avoid very basic words (e.g., "good", "happy", "very") and extremely obscure scientific jargon.
 3. Focus on "Chunks" of language - multi-word expressions, collocations, phrasal verbs, idioms.
-4. For each expression, provide the exact sentence from the transcript where it appears.
+4. For each expression, provide:
+   - The exact sentence from the transcript where it appears
+   - The time range (timestamp and timestamp_end) when this sentence is spoken
+   - An explanation of why this expression is useful for learners
 
 **Output format**: Return ONLY valid JSON.
 {
@@ -196,7 +217,9 @@ export const EXTRACT_VOCAB_PROMPT = `**Task**: Identify "Natural-Sounding Expres
       "expression": "fly by the seat of your pants",
       "context_sentence": "I didn't have a plan, so I just had to fly by the seat of my pants.",
       "definition": "To do something without a plan, improvising as you go.",
-      "timestamp": "2:00"
+      "timestamp": "2:00",
+      "timestamp_end": "2:08",
+      "explanation": "This idiom is commonly used in casual conversation to describe improvising or dealing with unexpected situations."
     }
   ]
 }`;
@@ -211,6 +234,8 @@ export const GENERATE_CLOZE_PROMPT = `**Task**: Create a "Fill-in-the-blank" exe
 2. Remove 3-5 key words (focus on verbs, prepositions, collocations, or idiomatic expressions).
 3. Replace removed words with numbered blanks like (1)____, (2)____, etc.
 4. The blanks should test understanding, not just random words.
+5. Provide the exact time range when this paragraph is spoken.
+6. Add an explanation of why these words are important to learn.
 
 **Output format**: Return ONLY valid JSON.
 {
@@ -218,7 +243,9 @@ export const GENERATE_CLOZE_PROMPT = `**Task**: Create a "Fill-in-the-blank" exe
     "original_text": "The full original paragraph from transcript",
     "cloze_text": "The paragraph with (1)____, (2)____, etc.",
     "blanks": ["word1", "word2", "word3"],
-    "timestamp_start": "2:00"
+    "timestamp_start": "2:00",
+    "timestamp_end": "2:25",
+    "explanation": "This paragraph contains important phrasal verbs and collocations commonly used in everyday speech."
   }
 }`;
 

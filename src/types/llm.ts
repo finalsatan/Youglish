@@ -102,6 +102,9 @@ export interface ComprehensionQuestion {
   type: QuestionType;
   text: string;
   timestamp_start: string;
+  timestamp_end: string;
+  /** 解释为什么这段内容与问题相关 */
+  explanation: string;
 }
 
 /**
@@ -119,6 +122,9 @@ export interface VocabItem {
   context_sentence: string;
   definition: string;
   timestamp: string;
+  timestamp_end: string;
+  /** 解释为什么这个表达对学习者有用 */
+  explanation: string;
 }
 
 /**
@@ -136,6 +142,9 @@ export interface ClozeTest {
   cloze_text: string;
   blanks: string[];
   timestamp_start: string;
+  timestamp_end: string;
+  /** 解释为什么选择这段内容和这些词 */
+  explanation: string;
 }
 
 /**

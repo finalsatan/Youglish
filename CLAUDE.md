@@ -102,18 +102,20 @@ All AI features use OpenAI-compatible API format with streaming disabled for sim
 Prompt templates are the core product asset. Located in `src/utils/prompt-templates.ts`:
 
 1. **GLOBAL_PERSONA_PROMPT**: Sets friendly, patient "English coach" tone (based on Luke's methodology)
-2. **GENERATE_QUESTIONS_PROMPT**: Creates 3 types of comprehension questions (gist/detail/tone) with timestamps
+2. **GENERATE_QUESTIONS_PROMPT**: Creates 3 types of comprehension questions (gist/detail/tone) with timestamp ranges and explanations
 3. **EVALUATE_ANSWER_PROMPT**: Provides "small hints" on first error, reveals answer on second error
-4. **EXTRACT_VOCAB_PROMPT**: Identifies 5-8 idiomatic expressions (phrasal verbs, collocations, not basic words)
-5. **GENERATE_CLOZE_PROMPT**: Removes 3-5 key words from 3-5 sentence paragraphs
+4. **EXTRACT_VOCAB_PROMPT**: Identifies 5-8 idiomatic expressions (phrasal verbs, collocations, not basic words) with timestamp ranges and explanations
+5. **GENERATE_CLOZE_PROMPT**: Removes 3-5 key words from 3-5 sentence paragraphs with timestamp ranges and explanations
 
-All AI responses must return JSON format for parsing.
+All AI responses must return JSON format for parsing. Each response includes:
+- `timestamp_start` / `timestamp_end`: Time range in mm:ss format (e.g., "2:30 - 2:45")
+- `explanation`: Why this segment/expression is relevant (shown after answer reveal)
 
 ### Critical Files
 
 - `manifest.json`: Manifest V3 config (root directory for Chrome loading, not in src/)
 - `src/types/youtube.d.ts`: YouTube API types (`SubtitleCue`, `SubtitleTrack`, `VideoMetadata`, `SubtitleData`, `CaptionTrackRaw`, `InnerTubeResponse`)
-- `src/types/llm.ts`: LLM types (`LLMConfig`, `ChatMessage`, `ChatRequest`, `ChatResponse`, `ComprehensionQuestion`, `VocabItem`)
+- `src/types/llm.ts`: LLM types (`LLMConfig`, `ChatMessage`, `ChatRequest`, `ChatResponse`, `ComprehensionQuestion`, `VocabItem`, `ClozeTest` - all with timestamp ranges and explanations)
 - `src/utils/subtitle-parser.ts`: Subtitle extraction logic with InnerTube API support
 - `src/utils/llm-client.ts`: OpenAI-compatible API client with timeout, error handling, and debug logging (prints all LLM requests/responses to console)
 - `src/utils/config-manager.ts`: Chrome storage wrapper for API config
@@ -241,9 +243,10 @@ When user switches videos, the extension provides smooth transition with loading
 ### Quiz Feature (Milestone 4)
 - **Quiz Generation**: Click "Quiz" button to generate 3 comprehension questions
 - **Question Types**: Main Idea (gist), Detail, Tone/Attitude
-- **Timestamp Links**: Click to jump to relevant video position
+- **Timestamp Ranges**: Click to jump to relevant video position (displays "2:30 - 2:45" format)
 - **Answer Evaluation**: Progressive hint system (first wrong → hint, second wrong → reveal answer)
-- **UI States**: Generating, error, quiz cards with feedback sections
+- **Explanation Display**: After answer reveal, shows why the selected segment contains the answer
+- **UI States**: Generating, error, quiz cards with feedback and explanation sections
 - **Next 3 Questions**: After completing all questions, button appears to generate more
 - **Duplicate Prevention**: Tracks previously asked questions to avoid repetition
 
