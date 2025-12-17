@@ -25,7 +25,8 @@ import {
   buildEvaluateAnswerPrompt,
   formatTranscriptForPrompt,
   EXTRACT_VOCAB_PROMPT,
-  GENERATE_CLOZE_PROMPT
+  GENERATE_CLOZE_PROMPT,
+  buildGenerateClozePrompt
 } from './prompt-templates';
 
 /** 默认请求超时时间 (ms) */
@@ -292,21 +293,28 @@ export class LLMClient {
    * @param videoTitle 视频标题
    * @param channelName 频道名称
    * @param cues 字幕片段
+   * @param previousClozeTexts 之前生成过的原文列表（用于避免重复）
    */
   async generateCloze(
     videoTitle: string,
     channelName: string,
-    cues: Array<{ start: number; text: string }>
+    cues: Array<{ start: number; text: string }>,
+    previousClozeTexts: string[] = []
   ): Promise<ClozeTest> {
     const transcriptText = formatTranscriptForPrompt(cues);
     const systemPrompt = buildSystemPrompt();
+
+    // 根据是否有历史记录选择不同的 prompt
+    const taskPrompt = previousClozeTexts.length > 0
+      ? buildGenerateClozePrompt(previousClozeTexts)
+      : GENERATE_CLOZE_PROMPT;
 
     // 将视频上下文和任务放在 user prompt 中
     const userPrompt = buildUserPromptWithContext(
       videoTitle,
       channelName,
       transcriptText,
-      GENERATE_CLOZE_PROMPT
+      taskPrompt
     );
 
     const messages: ChatMessage[] = [

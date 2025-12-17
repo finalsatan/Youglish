@@ -227,6 +227,7 @@ When user switches videos, the extension provides smooth transition with loading
 - `buildEvaluateAnswerPrompt()`: Progressive hint system for wrong answers
 - `EXTRACT_VOCAB_PROMPT`: Identifies idiomatic expressions
 - `GENERATE_CLOZE_PROMPT`: Creates fill-in-the-blank exercises
+- `buildGenerateClozePrompt()`: Creates cloze with history to avoid duplicates
 
 **Prompt Structure (RAG Best Practice)**:
 - System Prompt: Persona + general instructions only

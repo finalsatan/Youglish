@@ -1474,3 +1474,32 @@ body {
   line-height: 1.5;
   color: var(--text-primary);
 }
+
+/* ============ Feedback Transcript ============ */
+.feedback-transcript {
+  margin-top: 12px;
+  padding: 12px;
+  background-color: rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  border-left: 3px solid var(--primary-color);
+}
+
+.transcript-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 8px 0;
+}
+
+.transcript-content {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text-primary);
+}
+
+.transcript-timestamp {
+  color: var(--primary-color);
+  font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  margin-right: 4px;
+}

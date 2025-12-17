@@ -225,7 +225,7 @@ export const EXTRACT_VOCAB_PROMPT = `**Task**: Identify "Natural-Sounding Expres
 }`;
 
 /**
- * 生成填空题 Prompt
+ * 生成填空题 Prompt（基础版）
  */
 export const GENERATE_CLOZE_PROMPT = `**Task**: Create a "Fill-in-the-blank" exercise from a paragraph in the transcript.
 
@@ -248,6 +248,44 @@ export const GENERATE_CLOZE_PROMPT = `**Task**: Create a "Fill-in-the-blank" exe
     "explanation": "This paragraph contains important phrasal verbs and collocations commonly used in everyday speech."
   }
 }`;
+
+/**
+ * 构建带历史记录的生成填空题 Prompt
+ * @param previousClozeTexts 之前已经生成过的原文列表
+ */
+export function buildGenerateClozePrompt(previousClozeTexts: string[]): string {
+  const basePrompt = `**Task**: Create a "Fill-in-the-blank" exercise from a paragraph in the transcript.
+
+**Instructions**:
+1. Select a short, meaningful paragraph (3-5 sentences) from the transcript.
+2. Remove 3-5 key words (focus on verbs, prepositions, collocations, or idiomatic expressions).
+3. Replace removed words with numbered blanks like (1)____, (2)____, etc.
+4. The blanks should test understanding, not just random words.
+5. Provide the exact time range when this paragraph is spoken.
+6. Add an explanation of why these words are important to learn.
+7. The paragraph MUST be DIFFERENT from any previously used paragraphs.`;
+
+  const previousTextsSection = previousClozeTexts.length > 0
+    ? `
+
+**Previously Used Paragraphs (DO NOT use these or similar paragraphs again)**:
+${previousClozeTexts.map((text, i) => `${i + 1}. "${text.substring(0, 100)}${text.length > 100 ? '...' : ''}"`).join('\n')}`
+    : '';
+
+  return `${basePrompt}${previousTextsSection}
+
+**Output format**: Return ONLY valid JSON.
+{
+  "cloze": {
+    "original_text": "The full original paragraph from transcript",
+    "cloze_text": "The paragraph with (1)____, (2)____, etc.",
+    "blanks": ["word1", "word2", "word3"],
+    "timestamp_start": "2:00",
+    "timestamp_end": "2:25",
+    "explanation": "This paragraph contains important phrasal verbs and collocations commonly used in everyday speech."
+  }
+}`;
+}
 
 /**
  * 自由聊天时的提示（当用户提问关于视频内容时）

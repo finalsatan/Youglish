@@ -83,6 +83,9 @@ let isGeneratingCloze = false;
 /** 填空是否已提交检查 */
 let clozeSubmitted = false;
 
+/** 历史填空原文列表（用于避免生成重复内容） */
+let previousClozeTexts: string[] = [];
+
 // ============ DOM 元素引用 ============
 
 // 设置相关
@@ -294,6 +297,7 @@ function handleVideoChanged(videoId: string | null) {
   clozeAnswers = new Map();
   isGeneratingCloze = false;
   clozeSubmitted = false;
+  previousClozeTexts = []; // 重置历史填空
 
   // 显示加载状态
   if (videoInfoContent) {
@@ -778,14 +782,16 @@ async function handleSubmitAnswer(event: Event) {
   btn.innerHTML = '<span class="btn-spinner"></span> Checking...';
 
   try {
-    // 获取相关字幕片段
-    const timestampSeconds = parseTimestamp(question.timestamp_start);
+    // 获取相关字幕片段 - 使用问题的时间范围，并扩展前后各 10 秒以提供上下文
+    const startSeconds = parseTimestamp(question.timestamp_start);
+    const endSeconds = parseTimestamp(question.timestamp_end || question.timestamp_start);
     const relevantCues = getSubtitleSegment(
       quizTranscriptSegment,
-      timestampSeconds - 30,
-      60
+      Math.max(0, startSeconds - 10),  // 向前扩展 10 秒
+      endSeconds + 10                   // 向后扩展 10 秒
     );
-    const relevantTranscript = formatTranscriptForPrompt(relevantCues, false);
+    // 包含时间戳以便 LLM 更好地理解上下文
+    const relevantTranscript = formatTranscriptForPrompt(relevantCues, true);
 
     // 调用 LLM 评估答案
     const evaluation = await llmClient.evaluateAnswer(
@@ -797,8 +803,8 @@ async function handleSubmitAnswer(event: Event) {
 
     answerState.evaluation = evaluation;
 
-    // 显示反馈
-    showAnswerFeedback(questionId, evaluation);
+    // 显示反馈，同时传递相关字幕以便在显示正确答案时展示
+    showAnswerFeedback(questionId, evaluation, relevantCues);
 
   } catch (error) {
     console.error('Failed to evaluate answer:', error);
@@ -811,7 +817,7 @@ async function handleSubmitAnswer(event: Event) {
   }
 }
 
-function showAnswerFeedback(questionId: number, evaluation: AnswerEvaluation) {
+function showAnswerFeedback(questionId: number, evaluation: AnswerEvaluation, relevantCues?: SubtitleCue[]) {
   const feedbackSection = document.getElementById(`feedback-section-${questionId}`);
   const answerSection = document.getElementById(`answer-section-${questionId}`);
 
@@ -841,6 +847,21 @@ function showAnswerFeedback(questionId: number, evaluation: AnswerEvaluation) {
           <strong>Correct answer:</strong> ${escapeHtml(evaluation.correct_answer)}
         </p>
     `;
+
+    // 显示相关字幕片段
+    if (relevantCues && relevantCues.length > 0) {
+      const subtitleHtml = relevantCues.map(cue => {
+        const timestamp = formatTimestamp(cue.start);
+        return `<span class="transcript-timestamp">[${timestamp}]</span> ${escapeHtml(cue.text)}`;
+      }).join('<br>');
+
+      feedbackHtml += `
+        <div class="feedback-transcript">
+          <p class="transcript-label"><strong>📜 Relevant transcript:</strong></p>
+          <div class="transcript-content">${subtitleHtml}</div>
+        </div>
+      `;
+    }
   }
 
   feedbackHtml += `
@@ -1102,14 +1123,20 @@ async function handleGenerateCloze() {
     // 使用全部字幕
     const clozeTranscriptSegment = currentSubtitleData.cues;
 
-    // 调用 LLM 生成填空
+    // 调用 LLM 生成填空（传入历史记录避免重复）
     const cloze = await llmClient.generateCloze(
       currentSubtitleData.metadata.title,
       currentSubtitleData.metadata.channelName,
-      clozeTranscriptSegment
+      clozeTranscriptSegment,
+      previousClozeTexts
     );
 
     currentCloze = cloze;
+
+    // 保存到历史记录（避免下次生成相同内容）
+    if (cloze.original_text) {
+      previousClozeTexts.push(cloze.original_text);
+    }
 
     // 显示 Cloze UI
     renderClozeUI();
